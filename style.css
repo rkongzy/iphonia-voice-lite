@@ -1,305 +1,309 @@
-/* iPhonia Voice Lite settings — original chrome inspired by RedBird Tools’ soft cards,
-   check rows, and SmartTheme blending. No RedBird source copied. */
+/* iPhonia Voice Lite — drawer + settings chrome aligned with ST-iPhonie
+   (host inline-drawer entry, setting-row/switch/field/group patterns).
+   Adapted for the TauriTavern/SillyTavern theme; no phone shell, no RedBird. */
+
+#iphonia-voice-lite-settings {
+  width: 100%;
+  flex: 0 0 auto;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+}
+#iphonia-voice-lite-settings .inline-drawer-header {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#iphonia-voice-lite-settings .inline-drawer-header b {
+  white-space: nowrap;
+  word-break: normal;
+}
 
 .ivl-settings {
-  --ivl-t1: var(--SmartThemeBodyColor, #ececf1);
-  --ivl-t2: color-mix(in srgb, var(--SmartThemeBodyColor, #ececf1) 66%, transparent);
-  --ivl-t3: color-mix(in srgb, var(--SmartThemeBodyColor, #ececf1) 45%, transparent);
-  --ivl-bg: var(--SmartThemeBlurTintColor, #1e1e21);
-  --ivl-soft: color-mix(in srgb, var(--SmartThemeBodyColor, #ececf1) 7%, transparent);
-  --ivl-soft-hover: color-mix(in srgb, var(--SmartThemeBodyColor, #ececf1) 12%, transparent);
-  --ivl-inset: color-mix(in srgb, var(--SmartThemeBodyColor, #ececf1) 10%, transparent);
-  --ivl-hair: color-mix(in srgb, var(--SmartThemeBodyColor, #ececf1) 10%, transparent);
-  --ivl-line: color-mix(in srgb, var(--SmartThemeBodyColor, #ececf1) 15%, transparent);
-  --ivl-accent: #0a84ff;
-  --ivl-accent-soft: color-mix(in srgb, #0a84ff 18%, transparent);
-  --ivl-warn: color-mix(in srgb, #e0a040 12%, transparent);
-  --ivl-r: 8px;
-  --ivl-r-m: 12px;
-  --ivl-s1: 4px;
-  --ivl-s2: 8px;
-  --ivl-s3: 12px;
-  --ivl-s4: 16px;
+  --ivl-ink: var(--SmartThemeBodyColor, #1d2a48);
+  --ivl-ink2: color-mix(in srgb, var(--SmartThemeBodyColor, #1d2a48) 62%, transparent);
+  --ivl-card: var(--SmartThemeBlurTintColor, #fff);
+  --ivl-card2: color-mix(in srgb, var(--SmartThemeBodyColor, #1d2a48) 6%, transparent);
+  --ivl-line: color-mix(in srgb, var(--SmartThemeBodyColor, #1d2a48) 14%, transparent);
+  --ivl-accent: var(--interactable-outline-color, #1f74cc);
+  --ivl-accent-ink: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, #1765b3));
+  --ivl-accent-soft: color-mix(in srgb, var(--interactable-outline-color, #1f74cc) 18%, transparent);
+  --ivl-warn: color-mix(in srgb, #e0a040 14%, transparent);
+  --ivl-shadow: 0 8px 18px -12px color-mix(in srgb, var(--SmartThemeBodyColor, #1d2a48) 35%, transparent);
   box-sizing: border-box;
   max-width: 100%;
-  padding: var(--ivl-s2);
-  color: var(--ivl-t1);
-  font-size: 13px;
+  padding: 8px 4px 12px;
+  color: var(--ivl-ink);
+  font-size: 14px;
   line-height: 1.45;
   overflow-wrap: break-word;
   word-break: normal;
 }
-
 .ivl-settings *,
 .ivl-settings *::before,
 .ivl-settings *::after { box-sizing: border-box; }
 
-.ivl-version {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--ivl-t3);
-}
-
 .ivl-body {
   display: flex;
   flex-direction: column;
-  gap: var(--ivl-s3);
-}
-
-.ivl-callout {
-  margin: 0;
-  padding: var(--ivl-s3) var(--ivl-s4);
-  border: 0;
-  border-radius: var(--ivl-r);
-  background: var(--ivl-warn);
-  font-size: 12.5px;
-  line-height: 1.5;
-  color: var(--ivl-t1);
-}
-
-.ivl-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ivl-s3);
-  margin: 0;
-  padding: var(--ivl-s3);
-  border: 0;
-  border-radius: var(--ivl-r-m);
-  background: var(--ivl-soft);
+  gap: 0;
   min-width: 0;
 }
 
-.ivl-card-head { display: flex; flex-direction: column; gap: 2px; margin: 0; }
-.ivl-card-title {
-  margin: 0;
-  padding: 0;
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.35;
-  color: var(--ivl-t1);
+.ivl-entry-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
 }
-.ivl-card-hint {
-  margin: 0;
+.ivl-entry-controls .menu_button {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.ivl-status {
+  display: block;
+  min-height: 1.4em;
+  margin: 4px 0 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 0.8em;
+  line-height: 1.4;
+  opacity: 0.8;
+  white-space: pre-wrap;
+  color: inherit;
+}
+
+.ivl-version {
+  margin: 0 0 8px;
   font-size: 12px;
   line-height: 1.45;
-  color: var(--ivl-t3);
+  color: var(--ivl-ink2);
 }
+
+.ivl-callout {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--ivl-warn);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ivl-ink);
+}
+
+.ivl-group-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 16px 8px 8px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--ivl-ink2);
+}
+
+.ivl-group {
+  background: var(--ivl-card);
+  border-radius: 18px;
+  box-shadow: var(--ivl-shadow);
+  margin: 0 0 12px;
+  overflow: hidden;
+  padding: 0 14px;
+  min-width: 0;
+}
+.ivl-group.ivl-pad { padding: 6px 14px 14px; }
 
 .ivl-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin: 0;
+  gap: 7px;
+  margin: 12px 0;
   min-width: 0;
 }
-.ivl-field-label {
+.ivl-field > span:first-child {
   font-size: 13px;
-  font-weight: 500;
-  color: var(--ivl-t1);
+  font-weight: 700;
+  color: var(--ivl-ink);
 }
 
 .ivl-settings input:not([type=checkbox]),
 .ivl-settings select {
   display: block;
   width: 100%;
-  min-height: 36px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
   margin: 0;
-  padding: var(--ivl-s1) var(--ivl-s2);
-  border: 0;
-  border-radius: var(--ivl-r);
-  background: var(--ivl-inset);
+  padding: 10px 12px;
+  border: 1.5px solid var(--ivl-line);
+  border-radius: 14px;
+  background: var(--ivl-card2);
   color: inherit;
   font: inherit;
-  font-size: 12.5px;
-  box-shadow: none;
+  font-size: 15px;
+  line-height: 1.5;
   overflow-x: auto;
 }
 .ivl-settings input:not([type=checkbox]):focus,
 .ivl-settings select:focus {
   outline: none;
+  border-color: var(--ivl-accent);
   box-shadow: 0 0 0 1px var(--ivl-accent);
 }
 
-.ivl-settings input[type=checkbox] {
-  width: 18px;
-  height: 18px;
-  flex: 0 0 auto;
-  margin: 2px 0 0;
-  accent-color: var(--ivl-accent);
-}
-
-.ivl-check {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin: 0 calc(-1 * var(--ivl-s1));
-  padding: var(--ivl-s2) var(--ivl-s1);
-  border-radius: var(--ivl-r);
-  cursor: pointer;
-}
-@media (hover: hover) {
-  .ivl-check:hover { background: color-mix(in srgb, var(--SmartThemeBodyColor, #ececf1) 5%, transparent); }
-}
-.ivl-check-body {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  line-height: 1.45;
-}
-.ivl-check-title { color: var(--ivl-t1); }
-.ivl-check-body .ivl-hint {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--ivl-t2);
-  opacity: 1;
-}
-
-.ivl-switch-row {
+.ivl-setting-row {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
-  margin: 0;
-  padding: var(--ivl-s2) var(--ivl-s3);
-  border-radius: var(--ivl-r-m);
-  background: var(--ivl-soft);
-  cursor: pointer;
+  min-height: 52px;
+  padding: 10px 0;
 }
-.ivl-switch-row .ivl-check-body { flex: 1 1 auto; }
-.ivl-switch-row input[type=checkbox] {
-  order: 1;
-  width: 22px;
-  height: 22px;
+.ivl-setting-row + .ivl-setting-row {
+  border-top: 1px solid var(--ivl-line);
+}
+.ivl-row-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ivl-row-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ivl-ink);
+}
+.ivl-row-text .ivl-hint,
+.ivl-setting-row .ivl-hint {
   margin: 0;
+  padding: 0;
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--ivl-ink2);
 }
 
-.ivl-hint,
-.ivl-note {
+.ivl-switch {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 50px;
+  height: 30px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--ivl-line);
+  position: relative;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.ivl-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  transition: transform 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.ivl-switch:checked { background: var(--ivl-accent); }
+.ivl-switch:checked::after { transform: translateX(20px); }
+.ivl-switch:focus-visible {
+  outline: 2px solid var(--ivl-accent);
+  outline-offset: 2px;
+}
+
+.ivl-hint {
   display: block;
   margin: 0;
+  padding: 6px 4px 0;
   font-size: 12px;
-  line-height: 1.45;
-  color: var(--ivl-t2);
+  line-height: 1.6;
+  color: var(--ivl-ink2);
 }
 .ivl-note {
-  padding: var(--ivl-s2) var(--ivl-s3);
-  border-radius: var(--ivl-r);
-  background: color-mix(in srgb, var(--SmartThemeBodyColor, #ececf1) 4%, transparent);
-  color: var(--ivl-t2);
+  display: block;
+  margin: 4px 0 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--ivl-card2);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ivl-ink2);
 }
 
 .ivl-roles {
   display: flex;
   flex-direction: column;
-  gap: var(--ivl-s2);
+  gap: 10px;
   min-width: 0;
+  margin: 8px 0;
 }
 .ivl-role {
   display: flex;
   flex-direction: column;
-  gap: var(--ivl-s2);
+  gap: 0;
   margin: 0;
-  padding: var(--ivl-s3);
-  border: 0;
-  border-radius: var(--ivl-r);
-  background: var(--ivl-inset);
+  padding: 4px 12px 12px;
+  border: 1.5px solid var(--ivl-line);
+  border-radius: 16px;
+  background: var(--ivl-card2);
   min-width: 0;
 }
 .ivl-role-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ivl-s2);
-  margin: 0;
+  gap: 8px;
+  margin: 8px 0 0;
 }
 .ivl-role-title {
   margin: 0;
   font-size: 13px;
-  font-weight: 600;
-  color: var(--ivl-t1);
+  font-weight: 800;
+  color: var(--ivl-ink);
 }
 
 .ivl-actions {
   display: flex;
   flex-direction: column;
-  gap: var(--ivl-s2);
-  margin: 0;
+  gap: 8px;
+  margin: 12px 0 8px;
 }
-
-.ivl-settings button,
-.ivl-bar button {
-  display: inline-flex;
+.ivl-actions .menu_button,
+.ivl-role .menu_button,
+.ivl-settings .menu_button[data-act=clear-key] {
+  width: 100%;
+  display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 40px;
+  white-space: nowrap;
   margin: 0;
-  padding: 8px 12px;
-  border: 0;
-  border-radius: var(--ivl-r);
-  background: color-mix(in srgb, var(--SmartThemeBodyColor, #ececf1) 9%, transparent);
-  box-shadow: inset 0 0 0 1px var(--ivl-line);
-  color: inherit;
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 500;
-  cursor: pointer;
-  white-space: normal;
-  text-align: center;
-}
-.ivl-settings button:hover,
-.ivl-bar button:hover {
-  background: color-mix(in srgb, var(--SmartThemeBodyColor, #ececf1) 14%, transparent);
-}
-.ivl-settings button.ivl-primary {
-  background: var(--ivl-accent);
-  box-shadow: none;
-  color: #fff;
-  font-weight: 600;
-}
-.ivl-settings button.ivl-primary:hover {
-  background: color-mix(in srgb, var(--ivl-accent) 88%, #fff);
-}
-.ivl-actions button,
-.ivl-settings [data-act=clear-key],
-.ivl-role [data-remove] {
-  display: flex;
-  width: 100%;
-}
-.ivl-bar button:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.ivl-status {
-  display: block;
-  margin: 0;
-  padding: var(--ivl-s3);
-  border: 0;
-  border-radius: var(--ivl-r);
-  background: var(--ivl-inset);
-  white-space: pre-wrap;
-  font-size: 12.5px;
-  color: var(--ivl-t1);
 }
 
 .ivl-bar {
   margin: 6px 0;
-  padding: var(--ivl-s2) var(--ivl-s3);
+  padding: 8px 10px;
   border: 0;
-  border-radius: var(--ivl-r-m);
-  background: var(--ivl-soft, color-mix(in srgb, var(--SmartThemeBodyColor, #ececf1) 7%, transparent));
+  border-radius: 14px;
+  background: var(--ivl-card2, color-mix(in srgb, var(--SmartThemeBodyColor, #1d2a48) 6%, transparent));
   font-size: 0.9em;
   color: var(--SmartThemeBodyColor, inherit);
 }
 .ivl-bar summary {
   min-height: 36px;
   cursor: pointer;
-  font-weight: 600;
+  font-weight: 700;
 }
+.ivl-bar .menu_button,
 .ivl-bar button {
   display: block;
   width: 100%;
@@ -307,10 +311,18 @@
   text-align: left;
   white-space: normal;
 }
+.ivl-bar button:disabled,
+.ivl-settings .menu_button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 
 @media (max-width: 600px) {
-  .ivl-settings { padding: var(--ivl-s1); }
-  .ivl-card { padding: var(--ivl-s3); }
-  .ivl-settings button,
+  .ivl-settings { padding: 6px 2px 10px; }
+  .ivl-settings input:not([type=checkbox]),
+  .ivl-settings select,
+  .ivl-actions .menu_button,
+  .ivl-entry-controls .menu_button,
+  .ivl-bar .menu_button,
   .ivl-bar button { min-height: 44px; }
 }

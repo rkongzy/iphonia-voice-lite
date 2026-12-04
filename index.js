@@ -20,37 +20,42 @@ function snapshot(id){const ctx=context(),message=ctx?.chat?.[id];if(!message||m
 function renderSettings(){
  const s=app.draft||app.settings,root=app.root;
  const keyDraft=root.querySelector('[data-key]')?.value||'';
- const check=(attrs,title,hint='')=>`<label class="ivl-check"><input type="checkbox" ${attrs}><span class="ivl-check-body"><span class="ivl-check-title">${title}</span>${hint?`<span class="ivl-hint">${hint}</span>`:''}</span></label>`;
- const field=(label,control)=>`<label class="ivl-field"><span class="ivl-field-label">${label}</span>${control}</label>`;
- const roles=s.roles.map((r,i)=>`<section class="ivl-role" data-role="${i}"><header class="ivl-role-head"><h4 class="ivl-role-title">角色 ${i+1}</h4></header>${field('角色名',`<input data-r="name" value="${esc(r.name)}">`)}${field('别名（逗号分隔）',`<input data-r="aliases" value="${esc(r.aliases.join('、'))}">`)}${field('Fish 音色 ID',`<input data-r="voice" value="${esc(r.voice)}">`)}${check(`data-r="blocked" ${r.blocked?'checked':''}`,'禁止此角色生成与播放语音')}<button type="button" data-remove="${i}">移除此配置</button></section>`).join('');
+ const prevStatus=root.querySelector('.ivl-status')?.textContent||'等待播放';
+ const switchRow=(attrs,title,hint='')=>`<div class="ivl-setting-row"><span class="ivl-row-text"><span class="ivl-row-title">${title}</span>${hint?`<span class="ivl-hint">${hint}</span>`:''}</span><input class="ivl-switch" type="checkbox" ${attrs}></div>`;
+ const field=(label,control)=>`<div class="ivl-field"><span>${label}</span>${control}</div>`;
+ const roles=s.roles.map((r,i)=>`<section class="ivl-role" data-role="${i}"><header class="ivl-role-head"><h4 class="ivl-role-title">角色 ${i+1}</h4></header>${field('角色名',`<input data-r="name" value="${esc(r.name)}">`)}${field('别名（逗号分隔）',`<input data-r="aliases" value="${esc(r.aliases.join('、'))}">`)}${field('Fish 音色 ID',`<input data-r="voice" value="${esc(r.voice)}">`)}${switchRow(`data-r="blocked" ${r.blocked?'checked':''}`,'禁止此角色生成与播放语音')}<button type="button" class="menu_button" data-remove="${i}">移除此配置</button></section>`).join('');
  root.innerHTML=`<div class="ivl-body">
- <p class="ivl-version">版本 0.1.3</p>
+ <div class="ivl-entry-controls"><button type="button" class="menu_button" data-act="play-latest">整条播放</button><button type="button" class="menu_button" data-act="stop">停止</button></div>
+ <output class="ivl-status" role="status" aria-live="polite">${esc(prevStatus)}</output>
+ <p class="ivl-version">版本 0.1.4</p>
  <p class="ivl-callout">私人提取测试版。仅支持 Fish API，不支持订阅积分、OAuth 或 MCP。不使用代理。新生成会消耗语音额度。</p>
- <label class="ivl-switch-row"><span class="ivl-check-body"><span class="ivl-check-title">启用正文配音</span></span><input type="checkbox" data-field="enabled" ${s.enabled?'checked':''}></label>
- <section class="ivl-card"><header class="ivl-card-head"><h3 class="ivl-card-title">连接</h3><p class="ivl-card-hint">不探测付费接口，不猜测模型可用性。Fish 原生端点跨域不通时明确报错，不会偷偷改用代理。自定义端点会收到密钥和台词，只填你信任的地址。</p></header>
+ <div class="ivl-group">${switchRow(`data-field="enabled" ${s.enabled?'checked':''}`,'启用正文配音')}</div>
+ <div class="ivl-group-title">连接</div>
+ <div class="ivl-group ivl-pad"><p class="ivl-hint">不探测付费接口，不猜测模型可用性。Fish 原生端点跨域不通时明确报错，不会偷偷改用代理。自定义端点会收到密钥和台词，只填你信任的地址。</p>
  ${field('完整 TTS 端点',`<input type="url" data-field="endpoint" value="${esc(s.endpoint)}" spellcheck="false">`)}
  ${field('端点协议',`<select data-field="protocol">${[['fish-compat','Fish 兼容（默认）'],['fish-native','Fish 原生 /v1/tts'],['openai','标准 OpenAI 兼容']].map(([k,t])=>`<option value="${k}" ${s.protocol===k?'selected':''}>${t}</option>`).join('')}</select>`)}
  ${field('模型',`<input data-field="model" value="${esc(s.model)}">`)}
  ${field(`API Key（${app.keys.get()?'已设置，不回显':'未设置'}）`,`<input type="password" data-key autocomplete="new-password" placeholder="留空保留当前密钥">`)}
- ${check(`data-persist ${app.keys.saved?'checked':''}`,'保存到本机','明文保存在本机，同源脚本可读取，不会写入扩展设置。')}
- <button type="button" data-act="clear-key">清除密钥</button>
- </section>
- <section class="ivl-card"><header class="ivl-card-head"><h3 class="ivl-card-title">播放与生成</h3></header>
+ ${switchRow(`data-persist ${app.keys.saved?'checked':''}`,'保存到本机','明文保存在本机，同源脚本可读取，不会写入扩展设置。')}
+ <div class="ivl-actions"><button type="button" class="menu_button" data-act="clear-key">清除密钥</button></div>
+ </div>
+ <div class="ivl-group-title">播放与生成</div>
+ <div class="ivl-group ivl-pad">
  ${field('语速（0.5–2）',`<input type="number" min="0.5" max="2" step="0.05" data-field="speed" value="${s.speed}">`)}
  ${field('音频格式',`<select data-field="format">${['mp3','wav'].map(f=>`<option ${s.format===f?'selected':''}>${f}</option>`).join('')}</select>`)}
- ${check(`data-field="cache" ${s.cache?'checked':''}`,'保存本机语音缓存','写入失败时仍会播放。')}
- ${check(`data-field="prompt" ${s.prompt?'checked':''}`,'向主回复注入台词规则','默认关闭。会向主回复注入 &lt;tts&gt; 规则。')}
- ${check(`data-field="autoGenerate" ${s.autoGenerate?'checked':''}`,'新回复提前生成','默认关闭，不会自动播放；未听完也可能计费。')}
- ${check(`data-field="prefetch" ${s.prefetch?'checked':''}`,'整条播放时预取下一句','默认关闭；失败不重发。')}
- ${check(`data-field="allowLoopback" ${s.allowLoopback?'checked':''}`,'允许本机 HTTP 调试','仅允许 localhost 与 127.0.0.1。这里的「安卓」指手机自己，不是电脑上的模拟器。')}
- </section>
- <section class="ivl-card"><header class="ivl-card-head"><h3 class="ivl-card-title">角色</h3><p class="ivl-card-hint">明确屏蔽优先于缓存、音色、别名和所有生成入口。本版不支持参考音频、默认音色，也不会自动选音色回退。</p></header>
+ ${switchRow(`data-field="cache" ${s.cache?'checked':''}`,'保存本机语音缓存','写入失败时仍会播放。')}
+ ${switchRow(`data-field="prompt" ${s.prompt?'checked':''}`,'向主回复注入台词规则','默认关闭。会向主回复注入 &lt;tts&gt; 规则。')}
+ ${switchRow(`data-field="autoGenerate" ${s.autoGenerate?'checked':''}`,'新回复提前生成','默认关闭，不会自动播放；未听完也可能计费。')}
+ ${switchRow(`data-field="prefetch" ${s.prefetch?'checked':''}`,'整条播放时预取下一句','默认关闭；失败不重发。')}
+ ${switchRow(`data-field="allowLoopback" ${s.allowLoopback?'checked':''}`,'允许本机 HTTP 调试','仅允许 localhost 与 127.0.0.1。这里的「安卓」指手机自己，不是电脑上的模拟器。')}
+ </div>
+ <div class="ivl-group-title">角色</div>
+ <div class="ivl-group ivl-pad"><p class="ivl-hint">明确屏蔽优先于缓存、音色、别名和所有生成入口。本版不支持参考音频、默认音色，也不会自动选音色回退。</p>
  <div class="ivl-roles" data-roles>${roles}</div>
- <div class="ivl-actions"><button type="button" data-act="add-role">新增角色</button><button type="button" data-act="discover" title="从当前聊天收集角色，不选音色">收集当前角色</button></div>
- </section>
- <div class="ivl-actions"><button type="button" class="ivl-primary" data-act="save">保存设置</button><button type="button" data-act="stop">停止生成/播放</button><button type="button" data-act="clear-cache" title="清空本扩展缓存">清空缓存</button><button type="button" data-act="acknowledge" title="可能再次扣费">解除失败保护</button></div>
+ <div class="ivl-actions"><button type="button" class="menu_button" data-act="add-role">新增角色</button><button type="button" class="menu_button" data-act="discover" title="从当前聊天收集角色，不选音色">收集当前角色</button></div>
+ </div>
+ <div class="ivl-actions"><button type="button" class="menu_button" data-act="save">保存设置</button><button type="button" class="menu_button" data-act="stop">停止生成/播放</button><button type="button" class="menu_button" data-act="clear-cache" title="清空本扩展缓存">清空缓存</button><button type="button" class="menu_button" data-act="acknowledge" title="可能再次扣费">解除失败保护</button></div>
  <p class="ivl-note">回复后额外调用模型补配音：本版尚未实现。无标记的旧消息不会朗读。请勿同时启用其他扩展的同一套配音规则。</p>
- <output class="ivl-status" role="status" aria-live="polite">设置未提交前不生效</output>
  </div>`;
  root.querySelector('[data-key]').value=keyDraft;app.status=root.querySelector('.ivl-status');
 }
@@ -75,7 +80,7 @@ function toolbar(id,element,signal){
  const existing=element.querySelector(':scope > .ivl-bar');if(existing)return ()=>{};
  const bar=document.createElement('details');bar.className='ivl-bar';bar.dataset.ivlId=String(id);
  const summary=document.createElement('summary');summary.textContent=`配音 · ${lines.length} 句`;bar.append(summary);
- const makeButton=(text,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.addEventListener('click',fn);bar.append(b);return b;};
+ const makeButton=(text,fn)=>{const b=document.createElement('button');b.type='button';b.className='menu_button';b.textContent=text;b.addEventListener('click',fn);bar.append(b);return b;};
  makeButton('整条播放',()=>action('play',snap));makeButton('只生成并缓存',()=>action('generate',snap));makeButton('停止',()=>{app.engine.stop();note('已停止；已经发送的上游请求不保证停止计费');});
  lines.forEach((line,index)=>{const p=policy(app.settings,line),role=roleFor(app.settings,line.role);const b=makeButton(`${p.allowed?'▶':role?.blocked?'⛔':'○'} ${line.role}：${line.text.slice(0,42)}`,()=>action('play',snap,index));b.title=p.allowed?'生成并播放（可能计费）':p.reason;b.disabled=!p.allowed;});
  element.append(bar);bars.add(bar);
@@ -116,6 +121,7 @@ export async function initialize(){if(app)return app;if(disposed)return null;if(
   if(b.dataset.remove!==undefined){const next=collect();next.roles.splice(Number(b.dataset.remove),1);app.draft=next;renderSettings();note('草稿已修改，请保存');return;}
   switch(b.dataset.act){
    case 'save':saveSettings();break;
+   case 'play-latest':{const chat=context()?.chat||[];let id=-1;for(let i=chat.length-1;i>=0;i--)if(chat[i]&&!chat[i].is_user&&!chat[i].is_system){id=i;break;}const snap=snapshot(id);if(!snap){note('没有可播放的助手消息');break;}await action('play',snap);break;}
    case 'stop':app.engine.stop();note('已停止；已发送请求不保证停止计费');break;
    case 'add-role':{app.draft=collect();app.draft.roles.push({name:'',aliases:[],voice:'',blocked:false});renderSettings();break;}
    case 'discover':{app.draft=collect();for(const msg of context().chat||[])if(!msg.is_user)for(const l of parseLines(String(msg.mes||'')))if(!roleFor(app.draft,l.role))app.draft.roles.push({name:l.role,aliases:[],voice:'',blocked:false});renderSettings();note('角色已加入草稿，未选择音色、未生成语音，请保存');break;}
