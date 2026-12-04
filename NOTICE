@@ -1,0 +1,30 @@
+iPhonia Voice Lite 0.1.0 — voice-only derivative of ST-iPhonie
+
+This repository is a public GitHub fork of https://github.com/hey8v0/ST-iPhonie
+The `main` branch keeps the complete upstream history. The default `voice-lite`
+branch contains an extracted and adapted voice-dubbing frontend, not the full
+original extension.
+
+Extraction snapshot of upstream source: main e38c1b4d79f8b1a33cccd978aa31bc18c3823f17
+Upstream manifest author attribution: ST-iPhonie contributors
+All original author/contributor rights in the reused material remain with their
+respective holders. Existing source comments and any original notices in copied
+material are retained.
+
+See SOURCE-MAP.md and PROVENANCE.json for file mapping and changes. Independent
+wrapper, policy, UI, transport and tests were added locally. No affiliation or
+endorsement is implied.
+
+At the extraction commit, and as of this publication, no explicit project-level
+LICENSE granting redistribution of these project modules was found in upstream.
+This repository does NOT assign MIT or any other blanket open-source license to
+upstream material, and does not itself grant permission to further redistribute
+the reused source.
+
+本仓库是 ST-iPhonie 的公开 fork 与语音功能衍生分支。上游及本仓库均无项目级许可证；
+本说明不创设任何授权，也不把本仓库标为 MIT 或其他开源许可。保留权利归属与来源，
+不变更上游版权。
+
+The optional external linkedom test tool is not included. No upstream vendor
+libraries, models, fonts, tokenizers, phone/social/media assets, credentials
+or user data are bundled on this branch.

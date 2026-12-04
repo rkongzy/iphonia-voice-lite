@@ -1,0 +1,68 @@
+{
+  "package": "iphonia-voice-lite",
+  "version": "0.1.0",
+  "upstream": {
+    "repository": "https://github.com/hey8v0/ST-iPhonie",
+    "branch": "main",
+    "commit": "e38c1b4d79f8b1a33cccd978aa31bc18c3823f17",
+    "manifest_author": "ST-iPhonie contributors",
+    "project_license": "No explicit project-level license found; no redistribution grant assumed"
+  },
+  "extracted_files": [
+    {
+      "packaged_path": "upstream/protocol.js",
+      "upstream_path": "core/protocol.js",
+      "original_sha256": "0de23b00adc973affbb90e88381ea1726153a5784f728652c044dbdf56041b93",
+      "packaged_sha256": "23fdc0223524700497f6a63c1e438bd34a2ae559107ffa3db55e1dae802dae80"
+    },
+    {
+      "packaged_path": "upstream/audio-bytes.js",
+      "upstream_path": "core/audio-bytes.js",
+      "original_sha256": "58199487d1ae5ca3c003886bb22b5be27fd335ddd140a1149df3ba8c969a9647",
+      "packaged_sha256": "178c1444dd8151ec034afd004598df92ac519a6e3b2fec5da94fc612ef6c4af7"
+    },
+    {
+      "packaged_path": "upstream/hash.js",
+      "upstream_path": "core/hash.js",
+      "original_sha256": "6426334c8f069cb177e772347cf031a9ba15444be39845d339152f61c88e321c",
+      "packaged_sha256": "a8b6562f3bb8b089b1679879bdab8fd98a3d9a42715bfe6a2970c2bfbe2d2668"
+    },
+    {
+      "packaged_path": "upstream/compat.js",
+      "upstream_path": "core/compat.js",
+      "original_sha256": "24db3929ea00cd76c04aefd6b214b6d01471ff3ed20c6da7f3551ccddd8deb4b",
+      "packaged_sha256": "21c3dbe6e0c303dc74524cc4ae46607815bca98a867f1976dbc8c92b72a4dcd8"
+    },
+    {
+      "packaged_path": "upstream/idb.js",
+      "upstream_path": "core/idb.js",
+      "original_sha256": "6b73ea653bb64b5cc246be09455c3385143c33d167024671c838d45d8703a1d0",
+      "packaged_sha256": "f34f84eeff97a8202f4331c5038539c8d2a64f9f89de2a05fa04f946825b6591"
+    },
+    {
+      "packaged_path": "upstream/cache.js",
+      "upstream_path": "core/cache.js",
+      "original_sha256": "94dda4a0cff54256b76398318c310f47b873c4b50655a67614fba89377e5ee18",
+      "packaged_sha256": "311a5ef41306daa88dde0bd9729f95b8ee17b24ff3ae602d510edf49900ddaf4"
+    },
+    {
+      "packaged_path": "upstream/browser-audio.js",
+      "upstream_path": "core/player.js",
+      "original_sha256": "42f843af8616bf14d929358cf0ec5bb9aa38c727ddc6957732ab2fe63f45649b",
+      "packaged_sha256": "5b6b8d03a89e397e002c9600e3fd940cee841c7fc99cc581e327d616ad30a9ad"
+    },
+    {
+      "packaged_path": "upstream/fish-emotion.js",
+      "upstream_path": "core/parameters.js",
+      "original_sha256": "5cd8a1fece509adc057335ffd1ab97ff6410c3dcb46cc76de23757fe8b8d8ff6",
+      "packaged_sha256": "94af1fc4fe4e0c0f1a537cdcbc354df79c2a1e4f2a10134f6b670e8398b6e39f"
+    }
+  ],
+  "host_reference": {
+    "repository": "https://github.com/Darkatse/TauriTavern",
+    "commit": "85dc99089e3fcc9d3a0aafc085564bd642895261",
+    "abi": "chatSurface protocolVersion 1, manifest hooks, SillyTavern.getContext"
+  },
+  "live_paid_api_tested": false,
+  "android_device_tested": false
+}
