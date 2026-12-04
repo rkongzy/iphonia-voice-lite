@@ -2,11 +2,22 @@ import {nameKey,validateRoles} from './names.js';
 import {normalizeVoicePool,packRoles} from './roles.js';
 export {nameKey,validateRoles};
 export const NAMESPACE='iphoniaVoiceLite';
-export function defaults(){return {version:1,scope:globalThis.crypto.randomUUID(),enabled:true,prompt:false,voiceMode:'inline',autoGenerate:false,prefetch:false,cache:true,endpoint:'https://api.fish.audio/compat/v1/audio/speech',relay:'',protocol:'fish-compat',model:'s2.1-pro',speed:1,format:'mp3',timeoutMs:120000,allowLoopback:false,roles:[],roleGroups:[],voicePool:[]};}
+export function defaultPlanModel(){return {source:'tavern',url:'',model:'',temperature:0.9,maxTokens:1200,profile:''};}
+function clamp(value,min,max,fallback,round=false){const n=round?Math.round(Number(value)):Number(value);return Number.isFinite(n)?Math.min(max,Math.max(min,n)):fallback;}
+export function normalizePlanModel(value){
+ const base=defaultPlanModel();
+ if(!value||typeof value!=='object')return base;
+ const source=['tavern','custom','profile'].includes(value.source)?value.source:'tavern';
+ return {source,url:String(value.url||'').trim().slice(0,500),model:String(value.model||'').trim().slice(0,200),
+  temperature:Math.round(clamp(value.temperature,0,2,base.temperature)*100)/100,maxTokens:clamp(value.maxTokens,64,128000,base.maxTokens,true),
+  profile:String(value.profile||'').trim().slice(0,120)};
+}
+export function defaults(){return {version:1,scope:globalThis.crypto.randomUUID(),enabled:true,prompt:false,voiceMode:'inline',planModel:defaultPlanModel(),autoGenerate:false,prefetch:false,cache:true,endpoint:'https://api.fish.audio/compat/v1/audio/speech',relay:'',protocol:'fish-compat',model:'s2.1-pro',speed:1,format:'mp3',timeoutMs:120000,allowLoopback:false,roles:[],roleGroups:[],voicePool:[]};}
 export function normalize(value){
  const out={...defaults(),...value};
- delete out.key;delete out.apiKey;
+ delete out.key;delete out.apiKey;delete out.planKey;delete out.planApiKey;
  out.voiceMode=out.voiceMode==='separate'?'separate':'inline';
+ out.planModel=normalizePlanModel(out.planModel);
  const packed=packRoles(out.roles,out.roleGroups);
  out.roles=packed.roles;
  out.roleGroups=packed.roleGroups;

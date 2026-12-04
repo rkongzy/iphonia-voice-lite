@@ -17,6 +17,11 @@ export function checkedRelay(value,allowLoopback=false){const raw=String(value??
  const href=parseSafeHttpUrl(raw,allowLoopback,'中转').href.replace(/\/+$/,'');
  return href.replace(FISH_PATHS,'').replace(/\/+$/,'');
 }
+export function checkedPlanUrl(value,allowLoopback=false){const raw=String(value??'').trim();
+ if(!raw)throw new VoiceError('URL','请填写规划接口地址，例如 https://api.openai.com/v1');
+ if(isTavernProxy(raw))throw new VoiceError('RELAY','当前应用酒馆没有酒馆转发，请填写 https:// 开头的接口地址，不要填写 /proxy/…');
+ return parseSafeHttpUrl(raw,allowLoopback,'规划接口').href.replace(/\/+$/,'').replace(/\/(chat\/completions|completions|models)$/i,'').replace(/\/+$/,'');
+}
 export function resolvedEndpoint(settings){const relay=checkedRelay(settings.relay,settings.allowLoopback);
  if(!relay)return checkedEndpoint(settings.endpoint,settings.allowLoopback);
  const path=RELAY_PATHS[settings.protocol];if(!path)throw new VoiceError('PROTOCOL','未知接口协议');
