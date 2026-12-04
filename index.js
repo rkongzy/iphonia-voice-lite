@@ -20,24 +20,35 @@ function snapshot(id){const ctx=context(),message=ctx?.chat?.[id];if(!message||m
 function renderSettings(){
  const s=app.draft||app.settings,root=app.root;
  const keyDraft=root.querySelector('[data-key]')?.value||'';
- root.innerHTML=`<details open><summary>iPhonia Voice Lite · 0.1.0</summary><p>私人提取测试版。仅 Fish API，不支持订阅积分/OAuth/MCP。不使用代理；新生成会消耗语音额度。</p>
- <label><input type="checkbox" data-field="enabled" ${s.enabled?'checked':''}>启用正文配音</label>
+ root.innerHTML=`<details open><summary>iPhonia Voice Lite · 0.1.1</summary>
+ <p class="ivl-callout">私人提取测试版。仅支持 Fish API，不支持订阅积分、OAuth 或 MCP。不使用代理。新生成会消耗语音额度。</p>
+ <label class="ivl-check"><input type="checkbox" data-field="enabled" ${s.enabled?'checked':''}><span class="ivl-check-body">启用正文配音</span></label>
+ <fieldset><legend>连接</legend>
  <label>完整 TTS 端点<input type="url" data-field="endpoint" value="${esc(s.endpoint)}" spellcheck="false"></label>
  <label>端点协议<select data-field="protocol">${[['fish-compat','Fish 兼容（默认）'],['fish-native','Fish 原生 /v1/tts'],['openai','标准 OpenAI 兼容']].map(([k,t])=>`<option value="${k}" ${s.protocol===k?'selected':''}>${t}</option>`).join('')}</select></label>
- <label>模型<input data-field="model" value="${esc(s.model)}"></label><small>不探测付费接口、不猜测模型可用性。Fish 原生端点跨域不通时明确报错，不偷偷改用代理。自定义端点会收到 Key 与台词，只填你信任的地址。</small>
+ <label>模型<input data-field="model" value="${esc(s.model)}"></label>
+ <p class="ivl-hint">不探测付费接口，不猜测模型可用性。Fish 原生端点跨域不通时明确报错，不会偷偷改用代理。自定义端点会收到密钥和台词，只填你信任的地址。</p>
  <label>API Key（${app.keys.get()?'已设置，不回显':'未设置'}）<input type="password" data-key autocomplete="new-password" placeholder="留空保留当前密钥"></label>
- <label><input type="checkbox" data-persist ${app.keys.saved?'checked':''}>保存到本机（明文，受同源脚本访问；不进入扩展设置）</label><button type="button" data-act="clear-key">清除密钥</button>
+ <label class="ivl-check"><input type="checkbox" data-persist ${app.keys.saved?'checked':''}><span class="ivl-check-body">保存到本机<span class="ivl-hint">明文保存在本机，同源脚本可读取，不会写入扩展设置。</span></span></label>
+ <button type="button" data-act="clear-key">清除密钥</button>
+ </fieldset>
+ <fieldset><legend>播放与生成</legend>
  <label>语速（0.5–2）<input type="number" min="0.5" max="2" step="0.05" data-field="speed" value="${s.speed}"></label>
  <label>音频格式<select data-field="format">${['mp3','wav'].map(f=>`<option ${s.format===f?'selected':''}>${f}</option>`).join('')}</select></label>
- <label><input type="checkbox" data-field="cache" ${s.cache?'checked':''}>保存本机语音缓存（写入失败仍播放）</label>
- <label><input type="checkbox" data-field="prompt" ${s.prompt?'checked':''}>向主回复注入 &lt;tts&gt; 台词规则（默认关）</label>
- <label><input type="checkbox" data-field="autoGenerate" ${s.autoGenerate?'checked':''}>新回复提前生成（默认关，不会自动播放；未听也可能计费）</label>
- <label><input type="checkbox" data-field="prefetch" ${s.prefetch?'checked':''}>整条播放时预取下一句（默认关，失败不重发）</label>
- <label><input type="checkbox" data-field="allowLoopback" ${s.allowLoopback?'checked':''}>允许 localhost/127.0.0.1 的 HTTP（仅本机调试；安卓指手机自己）</label>
- <p>角色设置：明确屏蔽优先于缓存、音色、别名及所有生成入口；本版不支持参考音频、默认音色或自动选音色回退。</p>
- <div data-roles>${s.roles.map((r,i)=>`<fieldset data-role="${i}"><legend>角色 ${i+1}</legend><label>角色名<input data-r="name" value="${esc(r.name)}"></label><label>别名（逗号分隔）<input data-r="aliases" value="${esc(r.aliases.join('、'))}"></label><label>Fish 音色 ID<input data-r="voice" value="${esc(r.voice)}"></label><label><input type="checkbox" data-r="blocked" ${r.blocked?'checked':''}>禁止此角色生成与播放语音</label><button type="button" data-remove="${i}">移除此配置</button></fieldset>`).join('')}</div>
- <div class="ivl-actions"><button type="button" data-act="add-role">新增角色</button><button type="button" data-act="discover">从当前聊天收集角色（不选音色）</button><button type="button" data-act="save">保存设置</button><button type="button" data-act="stop">停止所有生成/播放</button><button type="button" data-act="clear-cache">清空本扩展缓存</button><button type="button" data-act="acknowledge">解除失败保护（可能再次扣费）</button></div>
- <p>回复后额外调用模型补配音：本版延期，未实现。无标记旧消息不会朗读。请勿同时启用其他扩展的同一套配音规则。</p><output class="ivl-status" role="status" aria-live="polite">设置未提交前不生效</output></details>`;
+ <label class="ivl-check"><input type="checkbox" data-field="cache" ${s.cache?'checked':''}><span class="ivl-check-body">保存本机语音缓存<span class="ivl-hint">写入失败时仍会播放。</span></span></label>
+ <label class="ivl-check"><input type="checkbox" data-field="prompt" ${s.prompt?'checked':''}><span class="ivl-check-body">向主回复注入台词规则<span class="ivl-hint">默认关闭。会向主回复注入 &lt;tts&gt; 规则。</span></span></label>
+ <label class="ivl-check"><input type="checkbox" data-field="autoGenerate" ${s.autoGenerate?'checked':''}><span class="ivl-check-body">新回复提前生成<span class="ivl-hint">默认关闭，不会自动播放；未听完也可能计费。</span></span></label>
+ <label class="ivl-check"><input type="checkbox" data-field="prefetch" ${s.prefetch?'checked':''}><span class="ivl-check-body">整条播放时预取下一句<span class="ivl-hint">默认关闭；失败不重发。</span></span></label>
+ <label class="ivl-check"><input type="checkbox" data-field="allowLoopback" ${s.allowLoopback?'checked':''}><span class="ivl-check-body">允许本机 HTTP 调试<span class="ivl-hint">仅允许 localhost 与 127.0.0.1。这里的「安卓」指手机自己，不是电脑上的模拟器。</span></span></label>
+ </fieldset>
+ <fieldset><legend>角色</legend>
+ <p class="ivl-note">明确屏蔽优先于缓存、音色、别名和所有生成入口。本版不支持参考音频、默认音色，也不会自动选音色回退。</p>
+ <div data-roles>${s.roles.map((r,i)=>`<fieldset data-role="${i}"><legend>角色 ${i+1}</legend><label>角色名<input data-r="name" value="${esc(r.name)}"></label><label>别名（逗号分隔）<input data-r="aliases" value="${esc(r.aliases.join('、'))}"></label><label>Fish 音色 ID<input data-r="voice" value="${esc(r.voice)}"></label><label class="ivl-check"><input type="checkbox" data-r="blocked" ${r.blocked?'checked':''}><span class="ivl-check-body">禁止此角色生成与播放语音</span></label><button type="button" data-remove="${i}">移除此配置</button></fieldset>`).join('')}</div>
+ <div class="ivl-actions"><button type="button" data-act="add-role">新增角色</button><button type="button" data-act="discover" title="从当前聊天收集角色，不选音色">收集当前角色</button></div>
+ </fieldset>
+ <div class="ivl-actions"><button type="button" data-act="save">保存设置</button><button type="button" data-act="stop">停止生成/播放</button><button type="button" data-act="clear-cache" title="清空本扩展缓存">清空缓存</button><button type="button" data-act="acknowledge" title="可能再次扣费">解除失败保护</button></div>
+ <p class="ivl-note">回复后额外调用模型补配音：本版尚未实现。无标记的旧消息不会朗读。请勿同时启用其他扩展的同一套配音规则。</p>
+ <output class="ivl-status" role="status" aria-live="polite">设置未提交前不生效</output></details>`;
  root.querySelector('[data-key]').value=keyDraft;app.status=root.querySelector('.ivl-status');
 }
 function collect(){const out={...(app.draft||app.settings)};for(const el of app.root.querySelectorAll('[data-field]'))out[el.dataset.field]=el.type==='checkbox'?el.checked:el.type==='number'?Number(el.value):el.value;
