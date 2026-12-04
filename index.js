@@ -12,6 +12,8 @@ import {ensureWavesHtml,installFormatterHooks,resolveWaveClick,renderFromLines,i
 import {decorateState,playedKey,createWaveMotion} from './core/waves.js';
 import {VoiceEngine} from './core/engine.js';
 import {createPrepareHost} from './core/prepare.js';
+import {createPlanHost} from './core/plan-host.js';
+import {askHost,beforeMessages,planRules} from './core/voice-plan.js';
 import {KeySession} from './core/keys.js';
 import {DISPLAY_NAME,TOAST_RELOAD,TOAST_UP_TO_DATE,announceReload,applyUpdateResult,requestExtensionUpdate,resolveUpdateTarget,updateRequestHeaders} from './core/update.js';
 
@@ -28,6 +30,41 @@ function errorText(error){return error?.name==='AbortError'?'已停止':error?.m
 function snapshot(id){const ctx=context(),message=ctx?.chat?.[id];if(!message||message.is_user||message.is_system)return null;const chat=ctx.chat,raw=String(message.mes||''),swipe=message.swipe_id;return {id,raw,message,valid:()=>!disposed&&context()?.chat===chat&&chat[id]===message&&String(message.mes||'')===raw&&message.swipe_id===swipe};}
 function latestAssistantId(){const chat=context()?.chat||[];for(let i=chat.length-1;i>=0;i--)if(chat[i]&&!chat[i].is_user&&!chat[i].is_system)return i;return -1;}
 function eventId(id){const n=Number(id);return Number.isInteger(n)?n:latestAssistantId();}
+const INLINE_PROMPT='保留正常正文，不改变文风。每段真正说出口的对白后附：<tts>实际角色名|简短情绪|同一句完整朗读文字</tts>。每位角色独立标签。旁白和心理描写不要标记。不要输出格式示例或代码块。';
+function plainForPlan(raw){
+ const text=String(raw||''),lines=parseLines(text);if(!lines.length)return text;
+ let out='',at=0;for(const l of lines){out+=text.slice(at,l.start)+(l.tagOnly?'':`“${l.translation||l.text}”`);at=l.end;}return out+text.slice(at);
+}
+async function writePlanned({id,from,text,snap}){
+ const ctx=context(),message=ctx?.chat?.[id];
+ if(!snap.valid()||!message||String(message.mes||'')!==from)throw new DOMException('已停止','AbortError');
+ const prior=message.mes,swipe=message.swipe_id;
+ message.mes=text;if(Array.isArray(message.swipes))message.swipes[swipe??0]=text;
+ try{if(typeof ctx.saveChat==='function')await ctx.saveChat();else ctx.saveChatDebounced?.();}
+ catch(error){const now=ctx.chat?.[id];if(now?.mes===text){now.mes=prior;if(Array.isArray(now.swipes)&&now.swipes[swipe??0]===text)now.swipes[swipe??0]=prior;}throw Error('配音结果已保留，但正文没保存成功：'+(error.message||error));}
+ if(typeof ctx.updateMessageBlock==='function')ctx.updateMessageBlock(id,message);
+ processor?.refresh?.();queueScan();
+}
+function attachPlan(){
+ app.plan=createPlanHost({
+  wanted:()=>!!app&&!disposed&&app.settings.enabled&&app.settings.voiceMode==='separate',
+  snapshot,parseLines,rules:()=>planRules(app.settings,INLINE_PROMPT),
+  before:id=>beforeMessages(context()?.chat,id,{plain:plainForPlan}),
+  generate:(messages,opts)=>askHost(context()?.generateRaw?.bind(context()),messages,opts),
+  write:writePlanned,note,afterWrite:()=>{processor?.refresh?.();queueScan();},
+ });
+}
+async function afterSettledReply(id){
+ if(!app||disposed)return;
+ if(app.settings.voiceMode==='separate'){const planned=await app.plan.consider(id);if(planned?.aborted||!app||disposed)return;}
+ await app.prepare?.consider(id);
+}
+async function planLatest(){
+ const id=latestAssistantId();if(id<0){note('没有可配音的助手消息');return;}
+ const snap=snapshot(id);if(snap&&parseLines(snap.raw).length){note('这条回复已经有配音标签');return;}
+ const result=await app.plan.ensure(id);
+ if(result?.written)await app.prepare?.consider(id);
+}
 function attachPrepare(){
  app.prepare=createPrepareHost({
   wanted:()=>!!app&&!disposed&&app.settings.enabled&&app.settings.autoGenerate&&app.settings.cache,
@@ -38,9 +75,9 @@ function attachPrepare(){
  });
 }
 function afterChatEvent(name,id){
- if(name==='CHAT_CHANGED'){app.prepare?.reset();app.engine.stop({all:true});app.playing=null;played.clear();markRoles.clear();}
- else if(name==='MESSAGE_SWIPED'||name==='MESSAGE_DELETED'){app.prepare?.cancel();app.engine.stop({all:true});app.playing=null;}
- else if(name==='MESSAGE_EDITED'||name==='MESSAGE_UPDATED'){const n=eventId(id);if(app.prepare?.touched(n)==='abort')app.prepare.consider(n);if(app.activeSnap&&!app.activeSnap.valid()){app.engine.stop();app.playing=null;}}
+ if(name==='CHAT_CHANGED'){app.plan?.reset();app.prepare?.reset();app.engine.stop({all:true});app.playing=null;played.clear();markRoles.clear();}
+ else if(name==='MESSAGE_SWIPED'||name==='MESSAGE_DELETED'){app.plan?.cancel();app.prepare?.cancel();app.engine.stop({all:true});app.playing=null;}
+ else if(name==='MESSAGE_EDITED'||name==='MESSAGE_UPDATED'){const n=eventId(id);if(app.plan?.touched(n)==='abort')afterSettledReply(n);else if(app.prepare?.touched(n)==='abort')app.prepare.consider(n);if(app.activeSnap&&!app.activeSnap.valid()){app.engine.stop();app.playing=null;}}
  motion?.animateLines();queueScan();
 }
 function renderSettings(){
@@ -52,7 +89,7 @@ function renderSettings(){
  root.innerHTML=`<div class="ivl-body">
  <div class="ivl-entry-controls"><button type="button" class="menu_button" data-act="play-latest">整条播放</button><button type="button" class="menu_button" data-act="stop">停止</button></div>
  <output class="ivl-status" role="status" aria-live="polite">${esc(prevStatus)}</output>
- <p class="ivl-version">版本 0.1.13</p>
+ <p class="ivl-version">版本 0.1.14</p>
  <div class="ivl-update"><button type="button" class="menu_button" data-act="update">检查更新</button></div>
  <p class="ivl-callout">私人提取测试版。仅支持 Fish API，不支持订阅积分、OAuth 或 MCP。只有填写了中转地址时才会走中转，不会在背后改用其他地址。新生成会消耗语音额度。</p>
  <div class="ivl-group">${switchRow(`data-field="enabled" ${s.enabled?'checked':''}`,'启用正文配音')}</div>
@@ -72,8 +109,11 @@ function renderSettings(){
  ${field('语速（0.5–2）',`<input type="number" min="0.5" max="2" step="0.05" data-field="speed" value="${s.speed}">`)}
  ${field('音频格式',`<select data-field="format">${['mp3','wav'].map(f=>`<option ${s.format===f?'selected':''}>${f}</option>`).join('')}</select>`)}
  ${switchRow(`data-field="cache" ${s.cache?'checked':''}`,'保存本机语音缓存','写入失败时仍会播放。')}
- ${switchRow(`data-field="prompt" ${s.prompt?'checked':''}`,'向主回复注入台词规则','默认关闭。会向主回复注入 &lt;tts&gt; 规则。')}
- ${switchRow(`data-field="autoGenerate" ${s.autoGenerate?'checked':''}`,'新回复提前生成','默认关闭。打开并保存后，新回复内容稳定再后台生成并缓存，不会自动播放；即使之后没点播放也可能计费。需要开启本机语音缓存。')}
+ ${field('配音方式',`<select data-field="voiceMode">${[['inline','正文里顺手写'],['separate','回复后单独配音']].map(([k,l])=>`<option value="${k}" ${s.voiceMode===k?'selected':''}>${l}</option>`).join('')}</select>`)}
+ <p class="ivl-hint">${s.voiceMode==='separate'?'正文模型只管写故事，不注入配音规则。回复写完后，插件用宿主当前的文字模型再单独请求一次，把台词写成 &lt;tts&gt; 标签并写回该条消息（当前滑页）。每条回复多一次文字模型请求，不会自动播放。需要宿主提供 generateRaw。失败时可用下面的按钮重试。':'正文模型在回复里直接写配音标签。可打开「向主回复注入台词规则」，或沿用角色卡已有协议。'}</p>
+ ${s.voiceMode==='separate'?`<div class="ivl-actions"><button type="button" class="menu_button" data-act="plan-latest">给最新回复配音</button></div>`:''}
+ ${switchRow(`data-field="prompt" ${s.prompt?'checked':''}`,'向主回复注入台词规则',s.voiceMode==='separate'?'「回复后单独配音」开启时不会向主回复注入规则，这条只在「正文里顺手写」时生效。':'默认关闭。会向主回复注入 &lt;tts&gt; 规则。')}
+ ${switchRow(`data-field="autoGenerate" ${s.autoGenerate?'checked':''}`,'新回复提前生成','默认关闭。打开并保存后，新回复内容稳定（「回复后单独配音」还要等配音标签写回）再后台生成并缓存，不会自动播放；即使之后没点播放也可能计费。需要开启本机语音缓存。')}
  ${switchRow(`data-field="prefetch" ${s.prefetch?'checked':''}`,'整条播放时预取下一句','默认关闭；失败不重发。')}
  ${switchRow(`data-field="allowLoopback" ${s.allowLoopback?'checked':''}`,'允许本机 HTTP 调试','仅允许 localhost 与 127.0.0.1。这里的「安卓」指手机自己，不是电脑上的模拟器。')}
  </div>
@@ -82,7 +122,7 @@ function renderSettings(){
  ${rolesEntryHtml(s.roles)}
  </div>
  <div class="ivl-actions"><button type="button" class="menu_button" data-act="save">保存设置</button><button type="button" class="menu_button" data-act="stop">停止生成/播放</button><button type="button" class="menu_button" data-act="clear-cache" title="清空本扩展缓存">清空缓存</button><button type="button" class="menu_button" data-act="acknowledge" title="可能再次扣费">解除失败保护</button></div>
- <p class="ivl-note">回复后额外调用模型补配音：本版尚未实现。无标记的旧消息不会朗读。请勿同时启用其他扩展的同一套配音规则。</p>
+ <p class="ivl-note">「回复后单独配音」会把 &lt;tts&gt; 标签写进该条消息的存盘正文和当前滑页，只替换匹配到的台词，不会改其他字。无标记的旧消息不会朗读。请勿同时启用其他扩展的同一套配音规则。</p>
  </div>`;
  root.querySelector('[data-key]').value=keyDraft;app.status=root.querySelector('.ivl-status');
 }
@@ -110,7 +150,7 @@ async function auditionRole(role,phrase){
  const line={role:role.name||'试听',emotion:'',text:gate.phrase};
  const snapshot=normalize({...app.settings,roles:[normalizeRole({...role,name:role.name||'试听'})]});
  const prev=app.settings;
- app.prepare?.cancel();app.engine.stop({all:true});
+ app.plan?.cancel();app.prepare?.cancel();app.engine.stop({all:true});
  try{
   app.settings=snapshot;
   await app.engine.run([line],{play:true});
@@ -134,11 +174,16 @@ function attachRolesPanel(){
 function collect(){const out={...(app.draft||app.settings)};for(const el of app.root.querySelectorAll('[data-field]'))out[el.dataset.field]=el.type==='checkbox'?el.checked:el.type==='number'?Number(el.value):el.value;
  out.roles=(app.draft||app.settings).roles;out.roleGroups=(app.draft||app.settings).roleGroups;out.voicePool=(app.draft||app.settings).voicePool;return normalize(out);}
 function saveSettings(){const next=collect();if(next.prompt&&typeof context()?.setExtensionPrompt!=='function')throw Error('此宿主未提供提示注入接口，请关闭主回复提示注入');validateRoles(next.roles);checkedEndpoint(next.endpoint,next.allowLoopback);checkedRelay(next.relay,next.allowLoopback);if(!Number.isFinite(next.speed)||next.speed<0.5||next.speed>2)throw Error('语速应为 0.5–2');
- app.prepare?.cancel();app.engine.stop({all:true});const typed=app.root.querySelector('[data-key]').value;app.keys.set(typed.trim()?typed:app.keys.get(),app.root.querySelector('[data-persist]').checked);
+ if(next.voiceMode==='separate'&&typeof context()?.generateRaw!=='function')throw Error('此宿主未提供后台生成接口（generateRaw），无法使用回复后单独配音');
+ app.plan?.cancel();app.prepare?.cancel();app.engine.stop({all:true});const typed=app.root.querySelector('[data-key]').value;app.keys.set(typed.trim()?typed:app.keys.get(),app.root.querySelector('[data-persist]').checked);
  app.settings=next;app.draft=null;app.root.querySelector('[data-key]').value='';const ctx=context();ctx.extensionSettings[NAMESPACE]=structuredClone(next);ctx.saveSettingsDebounced();inject();processor?.refresh?.();scanMounted();renderSettings();app.rolesPanel?.refresh?.();note('已保存。没有发送任何 TTS 测试请求。');}
-function inject(){const ctx=context();if(typeof ctx?.setExtensionPrompt!=='function')return;const s=app.settings;let prompt='';if(s.enabled&&s.prompt){prompt='保留正常正文，不改变文风。每段真正说出口的对白后附：<tts>实际角色名|简短情绪|同一句完整朗读文字</tts>。每位角色独立标签。旁白和心理描写不要标记。不要输出格式示例或代码块。';const blocked=s.roles.filter(r=>r.blocked).map(r=>r.name);if(blocked.length)prompt+='这些角色不要写配音标签：'+blocked.join('、')+'。';}ctx.setExtensionPrompt('iphonia.voice-lite',prompt,1,0,false,0);}
+function inject(){const ctx=context();if(typeof ctx?.setExtensionPrompt!=='function')return;const s=app.settings;let prompt='';if(s.enabled&&s.prompt&&s.voiceMode!=='separate'){prompt=INLINE_PROMPT;const blocked=s.roles.filter(r=>r.blocked).map(r=>r.name);if(blocked.length)prompt+='这些角色不要写配音标签：'+blocked.join('、')+'。';}ctx.setExtensionPrompt('iphonia.voice-lite',prompt,1,0,false,0);}
 async function action(kind,snap,index){
  if(!snap?.valid())return;
+ if(kind==='play'&&app.settings.voiceMode==='separate'&&index===undefined&&!parseLines(snap.raw).length){
+  note('正在给这条回复配音……');const planned=await app.plan.ensure(snap.id);snap=snapshot(snap.id);
+  if(!snap?.valid()||!parseLines(snap.raw).length){note(planned?.reason==='empty'||planned?.reason==='none'?'这条回复还没有可配音的台词':'这条回复还没有配上音，请用「给最新回复配音」重试');return;}
+ }
  app.engine.stop();app.target=snap.id;app.activeSnap=snap;app.playing=null;const lines=parseLines(snap.raw);let picked=index===undefined?lines:[lines[index]].filter(Boolean);
  if(!picked.some(l=>policy(app.settings,l).allowed)){note('没有可配音的句子：角色被屏蔽、未绑定音色或扩展已停用。');return;}
  app.warning='';note(kind==='generate'?'提前生成中（不会播放）':'生成/播放中…');
@@ -254,22 +299,23 @@ export async function initialize(){if(app)return app;if(disposed)return null;if(
  const {shell,root}=ensureSettingsShell();
  const settings=normalize(ctx.extensionSettings[NAMESPACE]);ctx.extensionSettings[NAMESPACE]=structuredClone(settings);ctx.saveSettingsDebounced();
  const keys=new KeySession(settings.scope,safeStorage());const sink=new BrowserAudio();const cache=new AudioCache(settings.scope,warn,globalThis.indexedDB,{limit:async()=>100*1024*1024});
- app={settings,keys,sink,cache,shell,root,target:null,status:null};const instance=app;app.engine=new VoiceEngine({settings:()=>instance.settings,key:()=>keys.get(),cache,sink,notice:warn,storage:safeStorage(),scope:settings.scope});attachPrepare();renderSettings();
+ app={settings,keys,sink,cache,shell,root,target:null,status:null};const instance=app;app.engine=new VoiceEngine({settings:()=>instance.settings,key:()=>keys.get(),cache,sink,notice:warn,storage:safeStorage(),scope:settings.scope});attachPrepare();attachPlan();renderSettings();
  root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;try{
   switch(b.dataset.act){
    case 'save':saveSettings();break;
    case 'play-latest':{const chat=context()?.chat||[];let id=-1;for(let i=chat.length-1;i>=0;i--)if(chat[i]&&!chat[i].is_user&&!chat[i].is_system){id=i;break;}const snap=snapshot(id);if(!snap){note('没有可播放的助手消息');break;}await action('play',snap);break;}
-   case 'stop':app.prepare?.cancel();app.engine.stop({all:true});app.playing=null;motion?.animateLines();note('已停止；已发送请求不保证停止计费');break;
+   case 'stop':app.plan?.cancel();app.prepare?.cancel();app.engine.stop({all:true});app.playing=null;motion?.animateLines();note('已停止；已发送请求不保证停止计费');break;
+   case 'plan-latest':await planLatest();break;
    case 'open-roles':attachRolesPanel().open();break;
-   case 'clear-key':app.prepare?.cancel();app.engine.stop({all:true});keys.clear();app.root.querySelector('[data-key]').value='';renderSettings();note('本机及会话密钥已清除');break;
-   case 'clear-cache':if(globalThis.confirm('只清空 iPhonia Voice Lite 的语音缓存？')){app.prepare?.cancel();app.engine.stop({all:true});await cache.clear();note('缓存已清空');}break;
+   case 'clear-key':app.plan?.cancel();app.prepare?.cancel();app.engine.stop({all:true});keys.clear();app.root.querySelector('[data-key]').value='';renderSettings();note('本机及会话密钥已清除');break;
+   case 'clear-cache':if(globalThis.confirm('只清空 iPhonia Voice Lite 的语音缓存？')){app.plan?.cancel();app.prepare?.cancel();app.engine.stop({all:true});await cache.clear();note('缓存已清空');}break;
    case 'acknowledge':if(globalThis.confirm('先去 Fish 检查生成记录。解除后再次点击可能重复扣费，仍要解除？')){app.engine.acknowledge();note('已手动解除失败保护；没有自动重试');}break;
    case 'update':{b.disabled=true;try{const target=resolveUpdateTarget({scriptUrl:import.meta.url,document});const result=await requestExtensionUpdate({fetch:globalThis.fetch.bind(globalThis),headers:updateRequestHeaders(context()),extensionName:target.extensionName,global:target.global});applyUpdateResult(result,{toastr:globalThis.toastr,location:globalThis.location});note(result.kind==='updated'?TOAST_RELOAD:result.kind==='upToDate'?TOAST_UP_TO_DATE:result.message||'更新失败');}finally{b.disabled=false;}break;}
   }
  }catch(error){if(b.dataset.act==='update')globalThis.toastr?.error?.(errorText(error),DISPLAY_NAME+' 更新失败');note(errorText(error));}});
  for(const name of ['CHAT_CHANGED','MESSAGE_SWIPED','MESSAGE_EDITED','MESSAGE_UPDATED','MESSAGE_DELETED'])subscribe(ctx,name,id=>afterChatEvent(name,id));
- for(const name of ['CHARACTER_MESSAGE_RENDERED','GENERATION_ENDED'])subscribe(ctx,name,id=>{queueScan();app.prepare?.consider(name==='GENERATION_ENDED'?latestAssistantId():eventId(id));});
- subscribe(ctx,'GENERATION_AFTER_COMMANDS',inject);subscribe(ctx,'MESSAGE_RECEIVED',id=>{queueScan();app.prepare?.consider(eventId(id));});
+ for(const name of ['CHARACTER_MESSAGE_RENDERED','GENERATION_ENDED'])subscribe(ctx,name,id=>{queueScan();afterSettledReply(name==='GENERATION_ENDED'?latestAssistantId():eventId(id));});
+ subscribe(ctx,'GENERATION_AFTER_COMMANDS',inject);subscribe(ctx,'MESSAGE_RECEIVED',id=>{queueScan();afterSettledReply(eventId(id));});
  if(!hooked){const result=installFormatterHooks(ctx,{getEnabled:()=>!!app?.settings.enabled&&!disposed,marker,markRoles});hooked=result.hooked;}
  document.addEventListener('click',onChatClick,true);listeners.push(()=>document.removeEventListener('click',onChatClick,true));
  lineMedia=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')||null;
@@ -285,12 +331,12 @@ export async function initialize(){if(app)return app;if(disposed)return null;if(
  })().finally(()=>{initializing=null;});return initializing;
 }
 export function onExtensionUpdated(){announceReload({toastr:globalThis.toastr,location:globalThis.location});}
-export function disable(){if(!app)return;app.prepare?.cancel();app.engine.stop({all:true});app.playing=null;motion?.animateLines();app.settings.enabled=false;context().extensionSettings[NAMESPACE]=structuredClone(app.settings);context().saveSettingsDebounced();inject();processor?.refresh?.();renderSettings();}
+export function disable(){if(!app)return;app.plan?.cancel();app.prepare?.cancel();app.engine.stop({all:true});app.playing=null;motion?.animateLines();app.settings.enabled=false;context().extensionSettings[NAMESPACE]=structuredClone(app.settings);context().saveSettingsDebounced();inject();processor?.refresh?.();renderSettings();}
 export function enable(){if(!app)return initialize();app.settings.enabled=true;context().extensionSettings[NAMESPACE]=structuredClone(app.settings);context().saveSettingsDebounced();inject();processor?.refresh?.();scanMounted();renderSettings();}
-export async function dispose(){if(disposed)return;disposed=true;observer?.disconnect();observer=null;for(const off of listeners.splice(0))off();mounts.clear();played.clear();markRoles.clear();if(app){app.prepare?.cancel();app.settings.enabled=false;inject();app.rolesPanel?.dispose?.();app.shell.remove();app.keys.close();await app.engine.close();app=null;}}
+export async function dispose(){if(disposed)return;disposed=true;observer?.disconnect();observer=null;for(const off of listeners.splice(0))off();mounts.clear();played.clear();markRoles.clear();if(app){app.plan?.cancel();app.prepare?.cancel();app.settings.enabled=false;inject();app.rolesPanel?.dispose?.();app.shell.remove();app.keys.close();await app.engine.close();app=null;}}
 function boot(){initialize().catch(error=>{console.warn('iPhonia Voice Lite：'+errorText(error));});}
 if(typeof document!=='undefined'){
- globalThis.addEventListener('pagehide',()=>{app?.prepare?.cancel();app?.engine.stop({all:true});if(app)app.playing=null;motion?.stop();app?.keys.close();},{once:true});
+ globalThis.addEventListener('pagehide',()=>{app?.plan?.cancel();app?.prepare?.cancel();app?.engine.stop({all:true});if(app)app.playing=null;motion?.stop();app?.keys.close();},{once:true});
  const ctx=context();if(ctx?.eventSource?.on&&ctx.eventTypes?.APP_READY){ctx.eventSource.on(ctx.eventTypes.APP_READY,boot);listeners.push(()=>ctx.eventSource.removeListener(ctx.eventTypes.APP_READY,boot));}
  if(document.readyState==='complete')boot();else globalThis.addEventListener('load',boot,{once:true});
 }

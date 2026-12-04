@@ -30,7 +30,7 @@ test('别名NFKC归一化',()=>assert.equal(roleFor(settings(),' aq ').name,'阿
 test('别名重复拒绝保存',()=>assert.throws(()=>validateRoles([{name:'A',aliases:['Ａ']}])),/重复/);
 test('明确黑名单高于已绑定音色及参考音频',()=>{const s=settings();s.roles[0].blocked=true;s.connections={fish:{params:{references:[{}]}}};assert.equal(policy(s,{...line,role:'青'}).allowed,false);assert.throws(()=>buildRequest(s,line),/屏蔽/);});
 test('无音色不默认回退',()=>{const s=settings();s.roles[0].voice='';s.defaultVoice='foo';s.references=[{}];assert.throws(()=>buildRequest(s,line),/音色/);});
-test('无默认自动生成/提示/预取',()=>{const s=defaults();assert.equal(s.autoGenerate,false);assert.equal(s.prefetch,false);assert.equal(s.prompt,false);});
+test('无默认自动生成/提示/预取',()=>{const s=defaults();assert.equal(s.autoGenerate,false);assert.equal(s.prefetch,false);assert.equal(s.prompt,false);assert.equal(s.voiceMode,'inline');});
 test('设置不保留key字段',()=>{const s=normalize({key:'secret',apiKey:'secret'});assert.equal(s.key,undefined);assert.equal(s.apiKey,undefined);});
 for(const u of ['http://evil.example/v1/tts','file:///tmp/x','javascript:alert(1)','https://user:pw@api.example/tts','https://a.test/tts?key=secret','https://a.test/tts#x','http://127.0.0.1.evil/tts'])test('URL防护 '+u,()=>assert.throws(()=>checkedEndpoint(u,true)));
 test('loopback必须显式允许',()=>{assert.throws(()=>checkedEndpoint('http://127.0.0.1:7000/tts'));assert.equal(checkedEndpoint('http://127.0.0.1:7000/tts',true),'http://127.0.0.1:7000/tts');});

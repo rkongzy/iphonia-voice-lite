@@ -2,10 +2,11 @@ import {nameKey,validateRoles} from './names.js';
 import {normalizeVoicePool,packRoles} from './roles.js';
 export {nameKey,validateRoles};
 export const NAMESPACE='iphoniaVoiceLite';
-export function defaults(){return {version:1,scope:globalThis.crypto.randomUUID(),enabled:true,prompt:false,autoGenerate:false,prefetch:false,cache:true,endpoint:'https://api.fish.audio/compat/v1/audio/speech',relay:'',protocol:'fish-compat',model:'s2.1-pro',speed:1,format:'mp3',timeoutMs:120000,allowLoopback:false,roles:[],roleGroups:[],voicePool:[]};}
+export function defaults(){return {version:1,scope:globalThis.crypto.randomUUID(),enabled:true,prompt:false,voiceMode:'inline',autoGenerate:false,prefetch:false,cache:true,endpoint:'https://api.fish.audio/compat/v1/audio/speech',relay:'',protocol:'fish-compat',model:'s2.1-pro',speed:1,format:'mp3',timeoutMs:120000,allowLoopback:false,roles:[],roleGroups:[],voicePool:[]};}
 export function normalize(value){
  const out={...defaults(),...value};
  delete out.key;delete out.apiKey;
+ out.voiceMode=out.voiceMode==='separate'?'separate':'inline';
  const packed=packRoles(out.roles,out.roleGroups);
  out.roles=packed.roles;
  out.roleGroups=packed.roleGroups;
