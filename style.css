@@ -443,6 +443,16 @@ html.ivl-roles-open { overflow: hidden; }
 .ivl-roles-sheet *,
 .ivl-roles-sheet *::before,
 .ivl-roles-sheet *::after { box-sizing: border-box; }
+/* Default: icons stay a fixed size and never fill a flex/host button. */
+.ivl-roles-sheet svg {
+  width: 18px;
+  height: 18px;
+  max-width: 18px;
+  max-height: 18px;
+  flex: none;
+  display: block;
+  overflow: hidden;
+}
 .ivl-rp-head {
   display: flex;
   align-items: center;
@@ -480,7 +490,7 @@ html.ivl-roles-open { overflow: hidden; }
   cursor: pointer;
   touch-action: manipulation;
 }
-.ivl-rp-icon svg { width: 22px; height: 22px; }
+.ivl-rp-icon svg { width: 22px; height: 22px; max-width: 22px; max-height: 22px; }
 .ivl-rp-body {
   flex: 1;
   min-height: 0;
@@ -592,7 +602,7 @@ html.ivl-roles-open { overflow: hidden; }
   background: var(--ivl-accent-soft);
   color: var(--ivl-accent-ink);
 }
-.ivl-disc svg { width: 22px; height: 22px; }
+.ivl-disc svg { width: 22px; height: 22px; max-width: 22px; max-height: 22px; }
 .ivl-id-head {
   display: flex;
   align-items: center;
@@ -633,7 +643,7 @@ html.ivl-roles-open { overflow: hidden; }
   cursor: pointer;
   touch-action: manipulation;
 }
-.ivl-chip-button svg { width: 16px; height: 16px; }
+.ivl-chip-button svg { width: 16px; height: 16px; max-width: 16px; max-height: 16px; }
 .ivl-text-button {
   min-height: 44px;
   padding: 8px 10px;
@@ -649,33 +659,77 @@ html.ivl-roles-open { overflow: hidden; }
   touch-action: manipulation;
 }
 .ivl-danger-text { color: var(--ivl-danger) !important; }
+.ivl-sheet-btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  height: 44px;
+  max-height: 44px;
+  padding: 0 12px;
+  margin: 0;
+  border: 1.5px solid var(--ivl-line);
+  border-radius: 14px;
+  background: var(--ivl-card2);
+  color: var(--ivl-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: manipulation;
+  min-width: 0;
+}
+.ivl-sheet-btn svg,
+.ivl-text-button svg,
+.ivl-savebar svg {
+  width: 18px;
+  height: 18px;
+  max-width: 18px;
+  max-height: 18px;
+  flex: none;
+}
 .ivl-savebar {
   position: sticky;
   bottom: 0;
   margin: 20px -16px 0;
   padding: 14px 16px 18px;
   display: flex;
-  gap: 10px;
+  flex-wrap: nowrap;
+  gap: 8px;
   align-items: center;
   background: linear-gradient(transparent, var(--ivl-bg) 26%);
   z-index: 5;
+  min-height: 44px;
 }
-.ivl-savebar > .menu_button { flex: 1; min-height: 44px; margin: 0; }
-.ivl-save-state { font-size: 12px; font-weight: 700; color: var(--ivl-ink2); min-width: 42px; }
+.ivl-savebar > .ivl-sheet-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 44px;
+  max-height: 44px;
+}
+.ivl-save-state {
+  flex: none;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ivl-ink2);
+  min-width: 42px;
+  white-space: nowrap;
+}
 .ivl-rp-actions {
   display: flex;
   flex-direction: column;
   gap: 8px;
   margin: 12px 0 8px;
 }
-.ivl-rp-actions .menu_button {
+.ivl-rp-actions .ivl-sheet-btn {
   width: 100%;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  margin: 0;
+  height: 44px;
+  max-height: 44px;
 }
 .ivl-fav-id {
   display: block;
@@ -693,7 +747,7 @@ html.ivl-roles-open { overflow: hidden; }
   display: grid;
   place-items: center;
 }
-.ivl-style-group-art svg, .ivl-style-group-chevron svg { width: 18px; height: 18px; }
+.ivl-style-group-art svg, .ivl-style-group-chevron svg { width: 18px; height: 18px; max-width: 18px; max-height: 18px; }
 .ivl-style-group-row[aria-expanded="false"] .ivl-style-group-chevron { transform: rotate(-90deg); }
 .ivl-style-group-body { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.28s ease; }
 .ivl-style-group-body[data-closed] { grid-template-rows: 0fr; }
@@ -756,7 +810,7 @@ html.ivl-roles-open { overflow: hidden; }
   font-size: 11px;
   font-weight: 800;
 }
-.ivl-sw-act svg { width: 20px; height: 20px; }
+.ivl-sw-act svg { width: 20px; height: 20px; max-width: 20px; max-height: 20px; }
 .ivl-sw-act.ivl-sw-danger { color: #fff; background: var(--ivl-danger); }
 .ivl-sw-main {
   position: relative;
@@ -825,5 +879,5 @@ html.ivl-roles-open { overflow: hidden; }
   .ivl-roles-sheet input:not([type=checkbox]),
   .ivl-roles-sheet select,
   .ivl-sw-bar button,
-  .ivl-savebar > .menu_button { min-height: 44px; }
+  .ivl-savebar > .ivl-sheet-btn { min-height: 44px; height: 44px; max-height: 44px; }
 }

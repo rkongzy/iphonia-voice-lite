@@ -156,6 +156,12 @@ test('list and editor HTML match the compact 角色 panel',()=>{
  assert.match(editor,/从收藏夹选/);
  assert.match(editor,/试听会向 Fish 发送一句/);
  assert.match(editor,new RegExp(AUDITION_PHRASE));
+ assert.match(editor,/class="ivl-savebar"/);
+ assert.match(editor,/class="ivl-save-state"/);
+ assert.match(editor,/class="ivl-sheet-btn"[^>]*data-action="audition"|data-action="audition"[^>]*class="ivl-sheet-btn"/);
+ assert.match(editor,/class="ivl-sheet-btn"[^>]*data-action="save-role"|data-action="save-role"[^>]*class="ivl-sheet-btn"/);
+ assert.match(editor,/data-action="audition"><svg[^>]*width="18"[^>]*height="18"/);
+ assert.doesNotMatch(editor,/ivl-savebar[\s\S]*menu_button/);
  const sheet=rolesSheetHtml('list',state,{query:'',filter:'',selecting:false,selected:new Set()});
  assert.match(sheet,/收集当前角色/);
  assert.match(sheet,/data-action="add-role"/);
@@ -183,4 +189,19 @@ test('policy still uses name, aliases and blocked after ids exist',()=>{
 
 test('cleanAliases splits comma and顿号 and drops the role name',()=>{
  assert.deepEqual(cleanAliases('青、阿青, 小青', '阿青'),['青','小青']);
+});
+
+test('savebar icons stay a fixed 44px row and sheet SVGs cannot fill a button', async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const {fileURLToPath}=await import('node:url');
+ const path=await import('node:path');
+ const root=fileURLToPath(new URL('..',import.meta.url));
+ const css=await readFile(path.join(root,'style.css'),'utf8');
+ assert.match(css,/\.ivl-roles-sheet svg\s*\{[^}]*width:\s*18px/);
+ assert.match(css,/\.ivl-roles-sheet svg\s*\{[^}]*max-width:\s*18px/);
+ assert.match(css,/\.ivl-roles-sheet svg\s*\{[^}]*flex:\s*none/);
+ assert.match(css,/\.ivl-savebar\s*\{[^}]*flex-wrap:\s*nowrap/);
+ assert.match(css,/\.ivl-savebar > \.ivl-sheet-btn\s*\{[^}]*max-height:\s*44px/);
+ assert.match(css,/\.ivl-sheet-btn svg[^{]*\{[^}]*max-width:\s*18px/);
+ assert.doesNotMatch(css,/\.ivl-savebar > \.menu_button/);
 });

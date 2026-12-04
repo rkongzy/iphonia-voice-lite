@@ -32,7 +32,7 @@ function renderSettings(){
  root.innerHTML=`<div class="ivl-body">
  <div class="ivl-entry-controls"><button type="button" class="menu_button" data-act="play-latest">整条播放</button><button type="button" class="menu_button" data-act="stop">停止</button></div>
  <output class="ivl-status" role="status" aria-live="polite">${esc(prevStatus)}</output>
- <p class="ivl-version">版本 0.1.9</p>
+ <p class="ivl-version">版本 0.1.10</p>
  <div class="ivl-update"><button type="button" class="menu_button" data-act="update">检查更新</button></div>
  <p class="ivl-callout">私人提取测试版。仅支持 Fish API，不支持订阅积分、OAuth 或 MCP。只有填写了中转地址时才会走中转，不会在背后改用其他地址。新生成会消耗语音额度。</p>
  <div class="ivl-group">${switchRow(`data-field="enabled" ${s.enabled?'checked':''}`,'启用正文配音')}</div>

@@ -8,18 +8,18 @@ import {
 import {layerTree as treeOf} from './layers.js';
 
 const icon={
- search:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
- next:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
- back:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
- add:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
- chevron:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10l4 5 4-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
- layers:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 5-9 5L3 9l9-5zm0 11l8.2-4.5L21 14l-9 5-9-5 1.8-1.5L12 15z" fill="currentColor"/></svg>',
- heart:(on=false)=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-9.2-8.2C1 9.2 2.2 6 5.6 6c2 0 3.2 1.1 4.1 2.3C10.7 7.1 11.9 6 13.9 6c3.4 0 4.6 3.2 2.8 5.8C19 15.6 12 20 12 20z" fill="${on?'currentColor':'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
- play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5z" fill="currentColor"/></svg>',
- edit:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.8V20h3.2L18.6 8.6l-3.2-3.2L4 16.8zM16.7 4.1l3.2 3.2 1.1-1.1a2 2 0 000-2.8L19 3a2 2 0 00-2.8 0l-1.5 1.1z" fill="currentColor"/></svg>',
- trash:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6V5a2 2 0 012-2h4a2 2 0 012 2v1h5v2H3V6h5zm1 4h2v8H9v-8zm4 0h2v8h-2v-8zM7 8h10l-.7 12.1A2 2 0 0114.3 22H9.7a2 2 0 01-2-1.9L7 8z" fill="currentColor"/></svg>',
- wave:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10v4M9 7v10M13 4v16M17 8v8M21 11v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
- close:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'
+ search:'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+ next:'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ back:'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ add:'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+ chevron:'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 10l4 5 4-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ layers:'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4l9 5-9 5L3 9l9-5zm0 11l8.2-4.5L21 14l-9 5-9-5 1.8-1.5L12 15z" fill="currentColor"/></svg>',
+ heart:(on=false)=>`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 20s-7-4.4-9.2-8.2C1 9.2 2.2 6 5.6 6c2 0 3.2 1.1 4.1 2.3C10.7 7.1 11.9 6 13.9 6c3.4 0 4.6 3.2 2.8 5.8C19 15.6 12 20 12 20z" fill="${on?'currentColor':'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
+ play:'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5z" fill="currentColor"/></svg>',
+ edit:'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 16.8V20h3.2L18.6 8.6l-3.2-3.2L4 16.8zM16.7 4.1l3.2 3.2 1.1-1.1a2 2 0 000-2.8L19 3a2 2 0 00-2.8 0l-1.5 1.1z" fill="currentColor"/></svg>',
+ trash:'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 6V5a2 2 0 012-2h4a2 2 0 012 2v1h5v2H3V6h5zm1 4h2v8H9v-8zm4 0h2v8h-2v-8zM7 8h10l-.7 12.1A2 2 0 0114.3 22H9.7a2 2 0 01-2-1.9L7 8z" fill="currentColor"/></svg>',
+ wave:'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 10v4M9 7v10M13 4v16M17 8v8M21 11v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+ close:'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'
 };
 
 function hue(seed){let h=0;for(const ch of String(seed||''))h=(h*31+ch.charCodeAt(0))>>>0;return h%360;}
@@ -85,7 +85,7 @@ export function rolesListHtml(state,{query='',filter='',selecting=false,selected
  const poolN=pool.length;
  return `<div class="ivl-rp-group"><button type="button" class="ivl-list-row" data-action="voice-pool"><span class="ivl-list-row-text"><strong>音色收藏夹</strong><small>${poolN?`${poolN} 个音色 · 角色页填音色时可以直接选`:'还是空的：点 ♡ 收藏当前 ID，或在收藏夹里手动添加'}</small></span>${icon.next}</button></div>`
   +listToolsHtml(roles,{query,filter})
-  +(roles.length?`<div class="ivl-rp-group ivl-style-list ivl-role-list" data-role-list>${rows}</div>`:`<div class="ivl-rp-actions"><button type="button" class="menu_button" data-action="add-role">${icon.add}新增角色</button></div>`);
+  +(roles.length?`<div class="ivl-rp-group ivl-style-list ivl-role-list" data-role-list>${rows}</div>`:`<div class="ivl-rp-actions"><button type="button" class="ivl-sheet-btn" data-action="add-role">${icon.add}新增角色</button></div>`);
 }
 
 export function roleEditorHtml(role,state,{dirty=false}={}){
@@ -118,8 +118,8 @@ export function roleEditorHtml(role,state,{dirty=false}={}){
    <label class="ivl-setting-row"><span class="ivl-row-text"><span class="ivl-row-title">禁止此角色生成与播放语音</span></span><span class="ivl-switch"><input type="checkbox" data-field="blocked" ${blocked?'checked':''}><span class="ivl-switch-track" aria-hidden="true"></span></span></label>
   </div>
   <div class="ivl-savebar"><span class="ivl-save-state" data-save-state>${dirty?'未保存':'草稿'}</span>
-   <button type="button" class="menu_button" data-action="audition">${icon.play}试听</button>
-   <button type="button" class="menu_button" data-action="save-role">保存</button>
+   <button type="button" class="ivl-sheet-btn" data-action="audition">${icon.play}试听</button>
+   <button type="button" class="ivl-sheet-btn" data-action="save-role">保存</button>
   </div>
   <p class="ivl-hint">试听会向 Fish 发送一句「${esc(AUDITION_PHRASE)}」，可能消耗语音额度；不会自动播放。</p>
   ${role.id?`<div class="ivl-rp-actions"><button type="button" class="ivl-text-button ivl-danger-text" data-action="delete-role">${icon.trash}删除角色配音</button></div>`:''}
@@ -140,7 +140,7 @@ export function favoriteFormHtml(entry,{fresh=true,manual=false}={}){
   ${manual?`<label class="ivl-field"><span>音色 ID</span><input data-field="fav-voice" value="${esc(entry.voice||'')}" placeholder="粘贴音色 ID" autocomplete="off" spellcheck="false"></label>`:`<div class="ivl-field"><span>音色 ID</span><small class="ivl-mono ivl-fav-id">${esc(entry.voice)}</small></div>`}
   <label class="ivl-field"><span>名字</span><input data-field="fav-name" value="${esc(entry.name||'')}" maxlength="60" placeholder="自己认得出的名字"></label>
   <label class="ivl-field"><span>备注</span><input data-field="fav-style" value="${esc(entry.style||'')}" maxlength="120" placeholder="例如：温柔、清亮、适合姐姐角色"></label>
-  <div class="ivl-rp-actions">${fresh?'':`<button type="button" class="menu_button" data-action="fav-remove">取消收藏</button>`}<button type="button" class="menu_button" data-action="fav-save">${fresh?'收藏':'保存'}</button></div>
+  <div class="ivl-rp-actions">${fresh?'':`<button type="button" class="ivl-sheet-btn" data-action="fav-remove">取消收藏</button>`}<button type="button" class="ivl-sheet-btn" data-action="fav-save">${fresh?'收藏':'保存'}</button></div>
  </div>`;
 }
 
