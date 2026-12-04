@@ -85,6 +85,18 @@
   color: var(--ivl-ink2);
 }
 
+.ivl-update {
+  margin: 0 0 8px;
+}
+.ivl-update .menu_button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  margin: 0;
+}
+
 .ivl-callout {
   margin: 0 0 12px;
   padding: 10px 12px;
@@ -351,6 +363,7 @@
   .ivl-settings input:not([type=checkbox]),
   .ivl-settings select,
   .ivl-actions .menu_button,
+  .ivl-update .menu_button,
   .ivl-entry-controls .menu_button,
   .ivl-bar .menu_button,
   .ivl-bar button { min-height: 44px; }

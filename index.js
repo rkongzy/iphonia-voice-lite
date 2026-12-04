@@ -7,6 +7,7 @@ import {parseLines} from './core/parse.js';
 import {checkedEndpoint} from './core/request.js';
 import {VoiceEngine} from './core/engine.js';
 import {KeySession} from './core/keys.js';
+import {DISPLAY_NAME,TOAST_RELOAD,TOAST_UP_TO_DATE,announceReload,applyUpdateResult,requestExtensionUpdate,resolveUpdateTarget,updateRequestHeaders} from './core/update.js';
 
 let app=null,initializing=null,registration=null,observer=null,queued=false,disposed=false;
 const listeners=[],bars=new Set(),mounts=new Map();
@@ -27,7 +28,8 @@ function renderSettings(){
  root.innerHTML=`<div class="ivl-body">
  <div class="ivl-entry-controls"><button type="button" class="menu_button" data-act="play-latest">整条播放</button><button type="button" class="menu_button" data-act="stop">停止</button></div>
  <output class="ivl-status" role="status" aria-live="polite">${esc(prevStatus)}</output>
- <p class="ivl-version">版本 0.1.5</p>
+ <p class="ivl-version">版本 0.1.6</p>
+ <div class="ivl-update"><button type="button" class="menu_button" data-act="update">检查更新</button></div>
  <p class="ivl-callout">私人提取测试版。仅支持 Fish API，不支持订阅积分、OAuth 或 MCP。不使用代理。新生成会消耗语音额度。</p>
  <div class="ivl-group">${switchRow(`data-field="enabled" ${s.enabled?'checked':''}`,'启用正文配音')}</div>
  <div class="ivl-group-title">连接</div>
@@ -128,8 +130,9 @@ export async function initialize(){if(app)return app;if(disposed)return null;if(
    case 'clear-key':app.engine.stop();keys.clear();app.root.querySelector('[data-key]').value='';renderSettings();note('本机及会话密钥已清除');break;
    case 'clear-cache':if(globalThis.confirm('只清空 iPhonia Voice Lite 的语音缓存？')){app.engine.stop();await cache.clear();note('缓存已清空');}break;
    case 'acknowledge':if(globalThis.confirm('先去 Fish 检查生成记录。解除后再次点击可能重复扣费，仍要解除？')){app.engine.acknowledge();note('已手动解除失败保护；没有自动重试');}break;
+   case 'update':{b.disabled=true;try{const target=resolveUpdateTarget({scriptUrl:import.meta.url,document});const result=await requestExtensionUpdate({fetch:globalThis.fetch.bind(globalThis),headers:updateRequestHeaders(context()),extensionName:target.extensionName,global:target.global});applyUpdateResult(result,{toastr:globalThis.toastr,location:globalThis.location});note(result.kind==='updated'?TOAST_RELOAD:result.kind==='upToDate'?TOAST_UP_TO_DATE:result.message||'更新失败');}finally{b.disabled=false;}break;}
   }
- }catch(error){note(errorText(error));}});
+ }catch(error){if(b.dataset.act==='update')globalThis.toastr?.error?.(errorText(error),DISPLAY_NAME+' 更新失败');note(errorText(error));}});
  for(const name of ['CHAT_CHANGED','MESSAGE_SWIPED','MESSAGE_EDITED','MESSAGE_UPDATED','MESSAGE_DELETED'])subscribe(ctx,name,()=>{app.engine.stop();removeBars();queueScan();});
  for(const name of ['CHARACTER_MESSAGE_RENDERED','GENERATION_ENDED'])subscribe(ctx,name,queueScan);
  subscribe(ctx,'GENERATION_AFTER_COMMANDS',inject);subscribe(ctx,'MESSAGE_RECEIVED',id=>{queueScan();const snap=snapshot(Number.isInteger(Number(id))?Number(id):(context().chat||[]).length-1);if(app.settings.enabled&&app.settings.autoGenerate&&snap)action('generate',snap);});
@@ -139,6 +142,7 @@ export async function initialize(){if(app)return app;if(disposed)return null;if(
  inject();scanMounted();return app;
  })().finally(()=>{initializing=null;});return initializing;
 }
+export function onExtensionUpdated(){announceReload({toastr:globalThis.toastr,location:globalThis.location});}
 export function disable(){if(!app)return;app.engine.stop();app.settings.enabled=false;context().extensionSettings[NAMESPACE]=structuredClone(app.settings);context().saveSettingsDebounced();inject();removeBars();renderSettings();}
 export function enable(){if(!app)return initialize();app.settings.enabled=true;context().extensionSettings[NAMESPACE]=structuredClone(app.settings);context().saveSettingsDebounced();inject();scanMounted();renderSettings();}
 export async function dispose(){if(disposed)return;disposed=true;observer?.disconnect();observer=null;for(const off of listeners.splice(0))off();removeBars();mounts.clear();if(app){app.settings.enabled=false;inject();app.shell.remove();app.keys.close();await app.engine.close();app=null;}}

@@ -1,4 +1,4 @@
-# iPhonia Voice Lite 0.1.5
+# iPhonia Voice Lite 0.1.6
 
 这是 [ST-iPhonie](https://github.com/hey8v0/ST-iPhonie) 的公开 fork，在保留完整上游历史的 `main` 分支之外，默认分支 `voice-lite` 只保留普通聊天正文的分角色配音，不含模拟手机等功能。从上游真实语音源码中提取并重构，无需 Python manager、Node 后端、Extras 插件、MCP 或酒馆助手。
 
@@ -51,7 +51,7 @@ https://github.com/rkongzy/iphonia-voice-lite
 
 ## 3. 第一次使用
 
-打开“扩展设置 → iPhonia Voice Lite”。原版 ST-iPhonie 的设置/音色/Key 不会被读取或自动迁移。
+打开“扩展设置 → iPhonia Voice Lite”。原版 ST-iPhonie 的设置/音色/Key 不会被读取或自动迁移。设置里可点“检查更新”；若文件确有更新，会提示“更新成功，准备刷新页面以生效...”，约 3 秒后自动刷新页面。已是最新或更新失败则不刷新。在“管理扩展”里更新本扩展且文件有变化时，同样自动刷新；更新其他扩展不受影响。
 
 1. 默认完整端点为 `https://api.fish.audio/compat/v1/audio/speech`，协议选“Fish 兼容”。模型自由填写，初始示例 `s2.1-pro` **不代表已确认你的账号/端点可用**，不提供猜测的可用模型列表，也不自动发请求探测。
 2. 填自己的 **Fish API Key**。Fish 官网订阅权益/积分不等于此处 API 额度，不支持订阅登录。密钥默认仅本次页面会话；勾选“保存到本机”才写本扩展专用 localStorage 槽位。输入框留空是保留现有 Key；清除用“清除密钥”。
