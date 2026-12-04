@@ -21,13 +21,13 @@ function renderSettings(){
  const s=app.draft||app.settings,root=app.root;
  const keyDraft=root.querySelector('[data-key]')?.value||'';
  const prevStatus=root.querySelector('.ivl-status')?.textContent||'等待播放';
- const switchRow=(attrs,title,hint='')=>`<div class="ivl-setting-row"><span class="ivl-row-text"><span class="ivl-row-title">${title}</span>${hint?`<span class="ivl-hint">${hint}</span>`:''}</span><input class="ivl-switch" type="checkbox" ${attrs}></div>`;
+ const switchRow=(attrs,title,hint='')=>`<label class="ivl-setting-row"><span class="ivl-row-text"><span class="ivl-row-title">${title}</span>${hint?`<span class="ivl-hint">${hint}</span>`:''}</span><span class="ivl-switch"><input type="checkbox" ${attrs}><span class="ivl-switch-track" aria-hidden="true"></span></span></label>`;
  const field=(label,control)=>`<div class="ivl-field"><span>${label}</span>${control}</div>`;
  const roles=s.roles.map((r,i)=>`<section class="ivl-role" data-role="${i}"><header class="ivl-role-head"><h4 class="ivl-role-title">角色 ${i+1}</h4></header>${field('角色名',`<input data-r="name" value="${esc(r.name)}">`)}${field('别名（逗号分隔）',`<input data-r="aliases" value="${esc(r.aliases.join('、'))}">`)}${field('Fish 音色 ID',`<input data-r="voice" value="${esc(r.voice)}">`)}${switchRow(`data-r="blocked" ${r.blocked?'checked':''}`,'禁止此角色生成与播放语音')}<button type="button" class="menu_button" data-remove="${i}">移除此配置</button></section>`).join('');
  root.innerHTML=`<div class="ivl-body">
  <div class="ivl-entry-controls"><button type="button" class="menu_button" data-act="play-latest">整条播放</button><button type="button" class="menu_button" data-act="stop">停止</button></div>
  <output class="ivl-status" role="status" aria-live="polite">${esc(prevStatus)}</output>
- <p class="ivl-version">版本 0.1.4</p>
+ <p class="ivl-version">版本 0.1.5</p>
  <p class="ivl-callout">私人提取测试版。仅支持 Fish API，不支持订阅积分、OAuth 或 MCP。不使用代理。新生成会消耗语音额度。</p>
  <div class="ivl-group">${switchRow(`data-field="enabled" ${s.enabled?'checked':''}`,'启用正文配音')}</div>
  <div class="ivl-group-title">连接</div>

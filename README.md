@@ -1,4 +1,4 @@
-# iPhonia Voice Lite 0.1.4
+# iPhonia Voice Lite 0.1.5
 
 这是 [ST-iPhonie](https://github.com/hey8v0/ST-iPhonie) 的公开 fork，在保留完整上游历史的 `main` 分支之外，默认分支 `voice-lite` 只保留普通聊天正文的分角色配音，不含模拟手机等功能。从上游真实语音源码中提取并重构，无需 Python manager、Node 后端、Extras 插件、MCP 或酒馆助手。
 

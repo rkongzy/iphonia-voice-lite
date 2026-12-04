@@ -7,12 +7,12 @@ import path from 'node:path';
 const root=fileURLToPath(new URL('..',import.meta.url));
 const read=async name=>readFile(path.join(root,name),'utf8');
 
-test('version is 0.1.4 in package, manifest, body label, and README', async()=>{
+test('version is 0.1.5 in package, manifest, body label, and README', async()=>{
  const [pkg,manifest,index,readme]=await Promise.all(['package.json','manifest.json','index.js','README.md'].map(read));
- assert.match(pkg,/"version": "0.1.4"/);
- assert.match(manifest,/"version": "0.1.4"/);
- assert.match(index,/class="ivl-version">版本 0\.1\.4</);
- assert.match(readme,/iPhonia Voice Lite 0\.1\.4/);
+ assert.match(pkg,/"version": "0.1.5"/);
+ assert.match(manifest,/"version": "0.1.5"/);
+ assert.match(index,/class="ivl-version">版本 0\.1\.5</);
+ assert.match(readme,/iPhonia Voice Lite 0\.1\.5/);
  assert.match(manifest,/"display_name": "iPhonia Voice Lite"/);
  assert.doesNotMatch(index,/iPhonia Voice Lite ·/);
 });
@@ -51,9 +51,15 @@ test('settings chrome follows ST-iPhonie entry and setting-row patterns', async(
  assert.match(index,/class="ivl-group-title">角色</);
  assert.match(index,/class="ivl-group/);
  assert.match(index,/class="ivl-field"/);
- assert.match(index,/class="ivl-setting-row"/);
+ assert.match(index,/<label class="ivl-setting-row">/);
  assert.match(index,/class="ivl-switch"/);
+ assert.match(index,/class="ivl-switch-track"/);
+ assert.match(index,/<span class="ivl-switch"><input type="checkbox"/);
  assert.match(index,/class="ivl-row-title"/);
+ assert.match(index,/data-field="enabled"/);
+ assert.match(index,/data-persist/);
+ assert.match(index,/data-r="blocked"/);
+ assert.match(index,/data-field="cache"/);
  assert.match(index,/class="menu_button"[^>]*data-act="save"|data-act="save"[^>]*class="menu_button"/);
  assert.match(index,/data-act="discover"[^>]*title="从当前聊天收集角色，不选音色"/);
  assert.doesNotMatch(index,/<fieldset/);
@@ -62,7 +68,11 @@ test('settings chrome follows ST-iPhonie entry and setting-row patterns', async(
  assert.doesNotMatch(index,/ivl-switch-row/);
  assert.doesNotMatch(index,/ivl-card-title/);
  assert.match(css,/\.ivl-setting-row\s*\{/);
- assert.match(css,/\.ivl-switch\s*\{/);
+ assert.match(css,/align-items:\s*flex-start/);
+ assert.match(css,/touch-action:\s*manipulation/);
+ assert.match(css,/min-height:\s*44px/);
+ assert.match(css,/\.ivl-switch-track\s*\{/);
+ assert.doesNotMatch(css,/\.ivl-switch::after/);
  assert.match(css,/\.ivl-entry-controls\s*\{/);
  assert.match(css,/\.ivl-group\s*\{/);
  assert.match(css,/overflow-wrap:\s*break-word/);
