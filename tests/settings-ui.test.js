@@ -7,12 +7,12 @@ import path from 'node:path';
 const root=fileURLToPath(new URL('..',import.meta.url));
 const read=async name=>readFile(path.join(root,name),'utf8');
 
-test('version is 0.1.10 in package, manifest, body label, and README', async()=>{
+test('version is 0.1.11 in package, manifest, body label, and README', async()=>{
  const [pkg,manifest,index,readme]=await Promise.all(['package.json','manifest.json','index.js','README.md'].map(read));
- assert.match(pkg,/"version": "0.1.10"/);
- assert.match(manifest,/"version": "0.1.10"/);
- assert.match(index,/class="ivl-version">版本 0\.1\.10</);
- assert.match(readme,/iPhonia Voice Lite 0\.1\.10/);
+ assert.match(pkg,/"version": "0.1.11"/);
+ assert.match(manifest,/"version": "0.1.11"/);
+ assert.match(index,/class="ivl-version">版本 0\.1\.11</);
+ assert.match(readme,/iPhonia Voice Lite 0\.1\.11/);
  assert.match(manifest,/"display_name": "iPhonia Voice Lite"/);
  assert.doesNotMatch(index,/iPhonia Voice Lite ·/);
 });

@@ -203,5 +203,6 @@ test('savebar icons stay a fixed 44px row and sheet SVGs cannot fill a button', 
  assert.match(css,/\.ivl-savebar\s*\{[^}]*flex-wrap:\s*nowrap/);
  assert.match(css,/\.ivl-savebar > \.ivl-sheet-btn\s*\{[^}]*max-height:\s*44px/);
  assert.match(css,/\.ivl-sheet-btn svg[^{]*\{[^}]*max-width:\s*18px/);
+ assert.doesNotMatch(css,/\.ivl-savebar\s*\{[^}]*(?:position:\s*(?:sticky|fixed)|linear-gradient)/);
  assert.doesNotMatch(css,/\.ivl-savebar > \.menu_button/);
 });

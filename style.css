@@ -694,16 +694,12 @@ html.ivl-roles-open { overflow: hidden; }
   flex: none;
 }
 .ivl-savebar {
-  position: sticky;
-  bottom: 0;
-  margin: 20px -16px 0;
-  padding: 14px 16px 18px;
+  margin: 20px 0 0;
+  padding: 8px 0 4px;
   display: flex;
   flex-wrap: nowrap;
   gap: 8px;
   align-items: center;
-  background: linear-gradient(transparent, var(--ivl-bg) 26%);
-  z-index: 5;
   min-height: 44px;
 }
 .ivl-savebar > .ivl-sheet-btn {
