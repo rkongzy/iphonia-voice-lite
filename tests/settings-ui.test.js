@@ -7,12 +7,12 @@ import path from 'node:path';
 const root=fileURLToPath(new URL('..',import.meta.url));
 const read=async name=>readFile(path.join(root,name),'utf8');
 
-test('version is 0.1.8 in package, manifest, body label, and README', async()=>{
+test('version is 0.1.9 in package, manifest, body label, and README', async()=>{
  const [pkg,manifest,index,readme]=await Promise.all(['package.json','manifest.json','index.js','README.md'].map(read));
- assert.match(pkg,/"version": "0.1.8"/);
- assert.match(manifest,/"version": "0.1.8"/);
- assert.match(index,/class="ivl-version">版本 0\.1\.8</);
- assert.match(readme,/iPhonia Voice Lite 0\.1\.8/);
+ assert.match(pkg,/"version": "0.1.9"/);
+ assert.match(manifest,/"version": "0.1.9"/);
+ assert.match(index,/class="ivl-version">版本 0\.1\.9</);
+ assert.match(readme,/iPhonia Voice Lite 0\.1\.9/);
  assert.match(manifest,/"display_name": "iPhonia Voice Lite"/);
  assert.doesNotMatch(index,/iPhonia Voice Lite ·/);
 });
@@ -58,10 +58,10 @@ test('settings chrome follows ST-iPhonie entry and setting-row patterns', async(
  assert.match(index,/class="ivl-row-title"/);
  assert.match(index,/data-field="enabled"/);
  assert.match(index,/data-persist/);
- assert.match(index,/data-r="blocked"/);
+ assert.match(index,/open-roles/);
+ assert.match(index,/rolesEntryHtml\(s\.roles\)/);
  assert.match(index,/data-field="cache"/);
  assert.match(index,/class="menu_button"[^>]*data-act="save"|data-act="save"[^>]*class="menu_button"/);
- assert.match(index,/data-act="discover"[^>]*title="从当前聊天收集角色，不选音色"/);
  assert.doesNotMatch(index,/<fieldset/);
  assert.doesNotMatch(index,/<legend/);
  assert.doesNotMatch(index,/ivl-primary/);
@@ -81,8 +81,11 @@ test('settings chrome follows ST-iPhonie entry and setting-row patterns', async(
 });
 
 test('short labels and checkbox hints remain', async()=>{
- const index=await read('index.js');
- assert.match(index,/收集当前角色/);
+ const [index,panel]=await Promise.all(['index.js','core/roles-panel.js'].map(read));
+ assert.match(panel,/收集当前角色/);
+ assert.match(panel,/禁止此角色生成与播放语音/);
+ assert.match(panel,/搜索名字、别名、音色/);
+ assert.match(index,/打开角色面板/);
  assert.match(index,/停止生成\/播放/);
  assert.match(index,/解除失败保护/);
  assert.match(index,/保存本机语音缓存/);
@@ -105,4 +108,18 @@ test('connection group has 中转地址 field and no hidden proxy', async()=>{
  assert.match(readme,/中转地址/);
  assert.doesNotMatch(readme,/不使用代理/);
  assert.doesNotMatch(readme,/不会偷偷改用代理/);
+});
+
+test('settings role section opens a sheet instead of stacked forms', async()=>{
+ const [index,panel,css]=await Promise.all(['index.js','core/roles-panel.js','style.css'].map(read));
+ assert.doesNotMatch(index,/class="ivl-role"/);
+ assert.doesNotMatch(index,/data-r="blocked"/);
+ assert.doesNotMatch(index,/移除此配置/);
+ assert.match(panel,/data-action="edit-role"/);
+ assert.match(panel,/class="ivl-roles-sheet"/);
+ assert.match(panel,/data-action="discover"/);
+ assert.match(panel,/data-action="add-role"/);
+ assert.match(panel,/音色收藏夹/);
+ assert.match(css,/\.ivl-roles-sheet/);
+ assert.match(css,/\.ivl-list-row/);
 });

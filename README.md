@@ -1,4 +1,4 @@
-# iPhonia Voice Lite 0.1.8
+# iPhonia Voice Lite 0.1.9
 
 这是 [ST-iPhonie](https://github.com/hey8v0/ST-iPhonie) 的公开 fork，在保留完整上游历史的 `main` 分支之外，默认分支 `voice-lite` 只保留普通聊天正文的分角色配音，不含模拟手机等功能。从上游真实语音源码中提取并重构，无需 Python manager、Node 后端、Extras 插件、MCP 或酒馆助手。
 
@@ -12,7 +12,7 @@
 - 主回复提示注入可选，默认关。新回复提前生成、播放时预取下一句都默认关；**提前生成从不自动播放，但确实可能花费 TTS 额度**。
 - IndexedDB 音频缓存（本扩展独立数据库，默认约 100 MiB，最旧优先淘汰）；缓存错误/有界等待超时不阻止播放。PCM 引用缓存沿用上游 24 条 / 32 MiB 限制。
 - 请求去重、网络/下载超时、取消、大小限制、代际检查和结果未知保护；没有付费请求自动重试或自动换接口。
-- 触屏按钮、窄屏设置；对照 TauriTavern 真实 ChatSurface v1 ABI 实现托管生命周期（内容处理器重写显示 HTML，participant 绑定点击）；传统 ST 保留受限 DOM observer。
+- 触屏按钮、窄屏设置；角色设置改为打开独立的角色面板（紧凑列表、搜索、筛选、分组、别名合并、音色收藏夹、点进编辑），不再在抽屉里展开每个角色的整张表单；对照 TauriTavern 真实 ChatSurface v1 ABI 实现托管生命周期（内容处理器重写显示 HTML，participant 绑定点击）；传统 ST 保留受限 DOM observer。
 
 **延期/不包含：** 回复后另发一次 LLM 请求“补配音”、Fish 订阅/OAuth、参考音频克隆、默认音色回退、其他 TTS 引擎的专用功能、电话 DSP、嘴型、后台续播/锁屏播放、暂停续读、模拟手机/社交/绘画/音乐。UI 明示补配音尚未实现，绝不悄悄额外调用模型。
 
