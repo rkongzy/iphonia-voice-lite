@@ -12,7 +12,7 @@
 | upstream/cache.js | core/cache.js | 真正复用 IndexedDB audio/meta/sums 与淘汰、断线重连逻辑；改独立数据库名，删除缺 endpoint 的旧 requestHash；增加打开超时；独立设置 100MiB 预算 |
 | upstream/browser-audio.js | core/player.js 中 BrowserAudio（L38–220） | 真正提取播放器类、解码容错、PCM 缓存、解锁、停止/关闭；去 mouth 依赖和视觉小说/电话 DSP，补独立工具依赖 |
 | upstream/fish-emotion.js | core/parameters.js L158–159/L177/L188–215 | 提取 S1 词汇、中文情绪词典、namedEmotion；emotionTag 缩减为 Fish 分支，支持带前缀模型 ID；不是自造中文情绪标签 |
-| core/request.js | core/parameters.js L145–147、core/providers.js buildRequest L38–55 | 独立重构请求构造，复用真实字段结构；保留 Fish 兼容/原生形状，移除参考音频/全局默认声线/多厂商路由与隐藏代理 |
+| core/request.js | core/parameters.js L145–147、core/providers.js buildRequest L38–55；中转规范化参考上游 relayUrl / FISH_PATHS 与 fishBase | 独立重构请求构造，复用真实字段结构；保留 Fish 兼容/原生形状，移除参考音频/全局默认声线/多厂商路由与隐藏代理；显式「中转地址」按协议拼接官方路径，不移植探测、自动识别或酒馆 /proxy/ 转发 |
 | core/engine.js | 上游 DialoguePlayer 的队列/预取理念，非整类复制 | 新实现统一角色门禁、端点完整指纹、去重、代际/取消、未知结果保护；预取结果同时记成功和失败，失败绝不变回一次 make |
 | index.js/style.css/core/settings.js/keys.js/transport.js/tests | 本地新增 | 小型设置、消息控制栏、宿主生命周期；Key 独立会话/本机槽位；有界网络/缓存等待；无远程发布/安装脚本 |
 

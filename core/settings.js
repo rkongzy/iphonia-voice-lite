@@ -1,5 +1,5 @@
 export const NAMESPACE='iphoniaVoiceLite';
-export function defaults(){return {version:1,scope:globalThis.crypto.randomUUID(),enabled:true,prompt:false,autoGenerate:false,prefetch:false,cache:true,endpoint:'https://api.fish.audio/compat/v1/audio/speech',protocol:'fish-compat',model:'s2.1-pro',speed:1,format:'mp3',timeoutMs:120000,allowLoopback:false,roles:[]};}
+export function defaults(){return {version:1,scope:globalThis.crypto.randomUUID(),enabled:true,prompt:false,autoGenerate:false,prefetch:false,cache:true,endpoint:'https://api.fish.audio/compat/v1/audio/speech',relay:'',protocol:'fish-compat',model:'s2.1-pro',speed:1,format:'mp3',timeoutMs:120000,allowLoopback:false,roles:[]};}
 export const nameKey = s => String(s??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
 export function normalize(value){const out={...defaults(),...value};delete out.key;delete out.apiKey;out.roles=(Array.isArray(out.roles)?out.roles:[]).map(r=>({name:String(r.name??'').trim(),aliases:(Array.isArray(r.aliases)?r.aliases:String(r.aliases??'').split(/[,，、;；\n]/)).map(s=>String(s).trim()).filter(Boolean),voice:String(r.voice??'').trim(),blocked:r.blocked===true}));return out;}
 export function roleFor(settings,name){const key=nameKey(name);return settings.roles.find(r=>[r.name,...r.aliases].some(n=>nameKey(n)===key));}

@@ -7,12 +7,12 @@ import path from 'node:path';
 const root=fileURLToPath(new URL('..',import.meta.url));
 const read=async name=>readFile(path.join(root,name),'utf8');
 
-test('version is 0.1.6 in package, manifest, body label, and README', async()=>{
+test('version is 0.1.7 in package, manifest, body label, and README', async()=>{
  const [pkg,manifest,index,readme]=await Promise.all(['package.json','manifest.json','index.js','README.md'].map(read));
- assert.match(pkg,/"version": "0.1.6"/);
- assert.match(manifest,/"version": "0.1.6"/);
- assert.match(index,/class="ivl-version">版本 0\.1\.6</);
- assert.match(readme,/iPhonia Voice Lite 0\.1\.6/);
+ assert.match(pkg,/"version": "0.1.7"/);
+ assert.match(manifest,/"version": "0.1.7"/);
+ assert.match(index,/class="ivl-version">版本 0\.1\.7</);
+ assert.match(readme,/iPhonia Voice Lite 0\.1\.7/);
  assert.match(manifest,/"display_name": "iPhonia Voice Lite"/);
  assert.doesNotMatch(index,/iPhonia Voice Lite ·/);
 });
@@ -88,4 +88,21 @@ test('short labels and checkbox hints remain', async()=>{
  assert.match(index,/保存本机语音缓存/);
  assert.match(index,/写入失败时仍会播放/);
  assert.match(index,/未听完也可能计费/);
+});
+
+test('connection group has 中转地址 field and no hidden proxy', async()=>{
+ const [index,readme]=await Promise.all(['index.js','README.md'].map(read));
+ assert.match(index,/field\('中转地址'/);
+ assert.match(index,/data-field="relay"/);
+ assert.match(index,/placeholder="留空则直连上方端点，例如 https:\/\/fish.example.com"/);
+ assert.match(index,/用于代理、反代或公益站/);
+ assert.match(index,/\/proxy\/https:\/\//);
+ assert.match(index,/只有填写了中转地址时才会走中转/);
+ assert.doesNotMatch(index,/测试中转/);
+ assert.doesNotMatch(index,/中转接口格式/);
+ assert.doesNotMatch(index,/不使用代理/);
+ assert.doesNotMatch(index,/不会偷偷改用代理/);
+ assert.match(readme,/中转地址/);
+ assert.doesNotMatch(readme,/不使用代理/);
+ assert.doesNotMatch(readme,/不会偷偷改用代理/);
 });

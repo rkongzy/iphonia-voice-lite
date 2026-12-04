@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseLines} from '../core/parse.js';
 import {defaults,normalize,policy,roleFor,validateRoles} from '../core/settings.js';
-import {buildRequest,checkedEndpoint,fingerprint,VoiceError} from '../core/request.js';
+import {buildRequest,checkedEndpoint,checkedRelay,fingerprint,resolvedEndpoint,VoiceError} from '../core/request.js';
 import {VoiceEngine} from '../core/engine.js';
 import {fetchAudio} from '../core/transport.js';
 import {KeySession} from '../core/keys.js';
@@ -34,6 +34,39 @@ test('无默认自动生成/提示/预取',()=>{const s=defaults();assert.equal(
 test('设置不保留key字段',()=>{const s=normalize({key:'secret',apiKey:'secret'});assert.equal(s.key,undefined);assert.equal(s.apiKey,undefined);});
 for(const u of ['http://evil.example/v1/tts','file:///tmp/x','javascript:alert(1)','https://user:pw@api.example/tts','https://a.test/tts?key=secret','https://a.test/tts#x','http://127.0.0.1.evil/tts'])test('URL防护 '+u,()=>assert.throws(()=>checkedEndpoint(u,true)));
 test('loopback必须显式允许',()=>{assert.throws(()=>checkedEndpoint('http://127.0.0.1:7000/tts'));assert.equal(checkedEndpoint('http://127.0.0.1:7000/tts',true),'http://127.0.0.1:7000/tts');});
+test('空中转使用完整端点',()=>{const s=settings();s.relay='';assert.equal(buildRequest(s,line).endpoint,s.endpoint);s.relay='   ';assert.equal(resolvedEndpoint(s),s.endpoint);});
+test('中转按协议拼接官方路径',()=>{const s=settings();s.relay='https://fish.example.com';assert.equal(buildRequest(s,line).endpoint,'https://fish.example.com/compat/v1/audio/speech');s.protocol='fish-native';assert.equal(buildRequest(s,line).endpoint,'https://fish.example.com/v1/tts');s.protocol='openai';assert.equal(buildRequest(s,line).endpoint,'https://fish.example.com/v1/audio/speech');});
+test('粘贴完整中转URL会去掉官方路径再拼接',()=>{const s=settings();
+ s.relay='https://fish.example.com/compat/v1/audio/speech/';assert.equal(buildRequest(s,line).endpoint,'https://fish.example.com/compat/v1/audio/speech');
+ s.relay='https://fish.example.com/custom/v1/tts';s.protocol='fish-native';assert.equal(buildRequest(s,line).endpoint,'https://fish.example.com/custom/v1/tts');
+ s.relay='https://fish.example.com/v1/audio/speech';s.protocol='openai';assert.equal(buildRequest(s,line).endpoint,'https://fish.example.com/v1/audio/speech');
+ s.protocol='fish-compat';
+ for(const raw of ['https://fish.example.com/v1/models','https://fish.example.com/model','https://fish.example.com/audio/speech','https://fish.example.com/wallet/self/api-credit']){s.relay=raw;assert.equal(buildRequest(s,line).endpoint,'https://fish.example.com/compat/v1/audio/speech');}
+ s.relay='https://fish.example.com/api/';assert.equal(buildRequest(s,line).endpoint,'https://fish.example.com/api/compat/v1/audio/speech');
+});
+test('中转校验错误',()=>{const s=settings();
+ s.relay='not-a-url';assert.throws(()=>buildRequest(s,line),e=>e instanceof VoiceError&&/完整中转/.test(e.message));
+ s.relay='https://user:pw@fish.example.com';assert.throws(()=>buildRequest(s,line),/账号、密码/);
+ s.relay='https://fish.example.com?key=1';assert.throws(()=>buildRequest(s,line),/查询参数或片段/);
+ s.relay='https://fish.example.com#x';assert.throws(()=>buildRequest(s,line),/查询参数或片段/);
+ s.relay='http://fish.example.com';assert.throws(()=>buildRequest(s,line),/HTTPS/);
+ s.relay='file:///tmp/x';assert.throws(()=>buildRequest(s,line),/HTTPS/);
+});
+test('中转loopback HTTP仅在允许时可用',()=>{const s=settings();s.relay='http://127.0.0.1:7000';assert.throws(()=>buildRequest(s,line),/HTTPS/);
+ s.allowLoopback=true;assert.equal(buildRequest(s,line).endpoint,'http://127.0.0.1:7000/compat/v1/audio/speech');
+ s.relay='http://localhost:7000/v1/tts';assert.equal(buildRequest(s,line).endpoint,'http://localhost:7000/compat/v1/audio/speech');
+ s.relay='http://[::1]:7000';assert.equal(checkedRelay(s.relay,true),'http://[::1]:7000');
+ s.relay='http://127.0.0.1.evil/';assert.throws(()=>buildRequest(s,line));
+});
+test('拒绝酒馆 /proxy/ 转发',()=>{const s=settings();
+ for(const u of ['/proxy/https://api.fish.audio','/proxy/https://fish.example.com/compat/v1/audio/speech','https://example.com/proxy/https://api.fish.audio']){
+  s.relay=u;assert.throws(()=>buildRequest(s,line),e=>e instanceof VoiceError&&e.code==='RELAY'&&/酒馆转发/.test(e.message)&&/https:\/\//.test(e.message));
+ }
+});
+test('中转变化时缓存指纹不同且不回退官方地址',()=>{const a=buildRequest(settings(),line);const s=settings();s.relay='https://fish.example.com';const b=buildRequest(s,line);
+ assert.notEqual(fingerprint(a),fingerprint(b));assert.match(fingerprint(b),/fish\.example\.com/);
+ assert.equal(b.endpoint,'https://fish.example.com/compat/v1/audio/speech');assert(!b.endpoint.includes('api.fish.audio'));assert(!fingerprint(b).includes('api.fish.audio'));
+});
 test('Fish真实兼容字段',()=>{const r=buildRequest(settings(),line);assert.equal(r.body.model,'fish-audio/s2.1-pro');assert.equal(r.body.provider.options['fish-audio'].prosody.speed,1);assert.equal(r.body.input,'[happy] 你好');assert.equal(r.body.voice,'voice-a');assert(!('Authorization'in r.headers));});
 test('原生完整端点与协议独立',()=>{const s=settings();s.endpoint='https://example.org/custom/tts';s.protocol='fish-native';s.model='my-model';const r=buildRequest(s,line);assert.equal(r.endpoint,s.endpoint);assert.equal(r.headers.model,'my-model');assert.equal(r.body.reference_id,'voice-a');});
 test('OpenAI兼容不额外添加Fish provider字段',()=>{const s=settings();s.protocol='openai';assert.equal(buildRequest(s,line).body.provider,undefined);});
@@ -53,6 +86,7 @@ test('缓存write失败仍播',async()=>{const f=fixture();f.cache.put=async()=>
 test('缓存get失败仍可生成',async()=>{const f=fixture();f.cache.get=async()=>{throw Error('database');};await f.e.run([line]);assert.equal(f.stats.sent,1);});
 test('缓存失效不影响已生成音频',async()=>{const messages=[];const c=new AudioCache('test',m=>messages.push(m),{open(){throw Error('denied');}});await c.put('key',audio());assert.equal(await c.get('key'),null);assert(messages.some(x=>x.includes('仍可')));});
 test('不同endpoint不会误用旧缓存',async()=>{const f=fixture();await f.e.make(line);f.s.endpoint='https://another.example/tts';await f.e.make(line);assert.equal(f.stats.sent,2);});
+test('不同中转不会误用旧缓存',async()=>{const f=fixture();await f.e.make(line);f.s.relay='https://fish.example.com';await f.e.make(line);assert.equal(f.stats.sent,2);});
 test('未知网络结果不自动重试，随后请求被保护',async()=>{let n=0;const f=fixture({fetcher:async()=>{n++;throw Error('opaque network error');}});await assert.rejects(f.e.make(line),/结果未知/);await assert.rejects(f.e.make(line),/阻止/);assert.equal(n,1);});
 test('预取失败不会轮到该句时重发',async()=>{let n=0;const f=fixture({fetcher:async()=>{n++;if(n===2)throw Error('network');return response();}});await assert.rejects(f.e.run([line,{...line,role:'小白'}],{prefetch:true}));assert.equal(n,2);assert.equal(f.stats.played,1);});
 test('401不自动重试',async()=>{let n=0;const f=fixture({fetcher:async()=>{n++;return new Response('DO_NOT_EXPOSE_KEY',{status:401});}});await assert.rejects(f.e.make(line),e=>e.code==='HTTP_401'&&!e.message.includes('DO_NOT_EXPOSE'));assert.equal(n,1);});

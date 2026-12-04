@@ -4,7 +4,7 @@ import {BrowserAudio} from './upstream/browser-audio.js';
 import {escapeHTML as esc} from './upstream/protocol.js';
 import {NAMESPACE,normalize,policy,validateRoles,roleFor} from './core/settings.js';
 import {parseLines} from './core/parse.js';
-import {checkedEndpoint} from './core/request.js';
+import {checkedEndpoint,checkedRelay} from './core/request.js';
 import {VoiceEngine} from './core/engine.js';
 import {KeySession} from './core/keys.js';
 import {DISPLAY_NAME,TOAST_RELOAD,TOAST_UP_TO_DATE,announceReload,applyUpdateResult,requestExtensionUpdate,resolveUpdateTarget,updateRequestHeaders} from './core/update.js';
@@ -28,13 +28,15 @@ function renderSettings(){
  root.innerHTML=`<div class="ivl-body">
  <div class="ivl-entry-controls"><button type="button" class="menu_button" data-act="play-latest">整条播放</button><button type="button" class="menu_button" data-act="stop">停止</button></div>
  <output class="ivl-status" role="status" aria-live="polite">${esc(prevStatus)}</output>
- <p class="ivl-version">版本 0.1.6</p>
+ <p class="ivl-version">版本 0.1.7</p>
  <div class="ivl-update"><button type="button" class="menu_button" data-act="update">检查更新</button></div>
- <p class="ivl-callout">私人提取测试版。仅支持 Fish API，不支持订阅积分、OAuth 或 MCP。不使用代理。新生成会消耗语音额度。</p>
+ <p class="ivl-callout">私人提取测试版。仅支持 Fish API，不支持订阅积分、OAuth 或 MCP。只有填写了中转地址时才会走中转，不会在背后改用其他地址。新生成会消耗语音额度。</p>
  <div class="ivl-group">${switchRow(`data-field="enabled" ${s.enabled?'checked':''}`,'启用正文配音')}</div>
  <div class="ivl-group-title">连接</div>
- <div class="ivl-group ivl-pad"><p class="ivl-hint">不探测付费接口，不猜测模型可用性。Fish 原生端点跨域不通时明确报错，不会偷偷改用代理。自定义端点会收到密钥和台词，只填你信任的地址。</p>
+ <div class="ivl-group ivl-pad"><p class="ivl-hint">不探测付费接口，不猜测模型可用性。Fish 原生端点跨域不通时明确报错，不会偷偷改用其他地址。自定义端点和中转会收到密钥和台词，只填你信任的地址。</p>
  ${field('完整 TTS 端点',`<input type="url" data-field="endpoint" value="${esc(s.endpoint)}" spellcheck="false">`)}
+ ${field('中转地址',`<input type="url" data-field="relay" value="${esc(s.relay??'')}" placeholder="留空则直连上方端点，例如 https://fish.example.com" spellcheck="false">`)}
+ <p class="ivl-hint">用于代理、反代或公益站。留空则使用上方端点；填写后插件会按所选端点协议补上官方路径，粘贴完整 URL 也可以，多余路径会被去掉。中转必须允许 CORS；应用为 HTTPS 时中转也必须是 HTTPS。中转会收到 API 密钥和台词，只填你信任的地址。Android TauriTavern 没有酒馆 /proxy/ 转发，请不要填写 /proxy/https://…。</p>
  ${field('端点协议',`<select data-field="protocol">${[['fish-compat','Fish 兼容（默认）'],['fish-native','Fish 原生 /v1/tts'],['openai','标准 OpenAI 兼容']].map(([k,t])=>`<option value="${k}" ${s.protocol===k?'selected':''}>${t}</option>`).join('')}</select>`)}
  ${field('模型',`<input data-field="model" value="${esc(s.model)}">`)}
  ${field(`API Key（${app.keys.get()?'已设置，不回显':'未设置'}）`,`<input type="password" data-key autocomplete="new-password" placeholder="留空保留当前密钥">`)}
@@ -63,7 +65,7 @@ function renderSettings(){
 }
 function collect(){const out={...(app.draft||app.settings)};for(const el of app.root.querySelectorAll('[data-field]'))out[el.dataset.field]=el.type==='checkbox'?el.checked:el.type==='number'?Number(el.value):el.value;
  out.roles=[...app.root.querySelectorAll('[data-role]')].map(row=>{const obj={};for(const el of row.querySelectorAll('[data-r]'))obj[el.dataset.r]=el.type==='checkbox'?el.checked:el.value;return obj;});return normalize(out);}
-function saveSettings(){const next=collect();if(next.prompt&&typeof context()?.setExtensionPrompt!=='function')throw Error('此宿主未提供提示注入接口，请关闭主回复提示注入');validateRoles(next.roles);checkedEndpoint(next.endpoint,next.allowLoopback);if(!Number.isFinite(next.speed)||next.speed<0.5||next.speed>2)throw Error('语速应为 0.5–2');
+function saveSettings(){const next=collect();if(next.prompt&&typeof context()?.setExtensionPrompt!=='function')throw Error('此宿主未提供提示注入接口，请关闭主回复提示注入');validateRoles(next.roles);checkedEndpoint(next.endpoint,next.allowLoopback);checkedRelay(next.relay,next.allowLoopback);if(!Number.isFinite(next.speed)||next.speed<0.5||next.speed>2)throw Error('语速应为 0.5–2');
  app.engine.stop();const typed=app.root.querySelector('[data-key]').value;app.keys.set(typed.trim()?typed:app.keys.get(),app.root.querySelector('[data-persist]').checked);
  app.settings=next;app.draft=null;app.root.querySelector('[data-key]').value='';const ctx=context();ctx.extensionSettings[NAMESPACE]=structuredClone(next);ctx.saveSettingsDebounced();inject();removeBars();scanMounted();renderSettings();note('已保存。没有发送任何 TTS 测试请求。');}
 function inject(){const ctx=context();if(typeof ctx?.setExtensionPrompt!=='function')return;const s=app.settings;let prompt='';if(s.enabled&&s.prompt){prompt='保留正常正文，不改变文风。每段真正说出口的对白后附：<tts>实际角色名|简短情绪|同一句完整朗读文字</tts>。每位角色独立标签。旁白和心理描写不要标记。不要输出格式示例或代码块。';const blocked=s.roles.filter(r=>r.blocked).map(r=>r.name);if(blocked.length)prompt+='这些角色不要写配音标签：'+blocked.join('、')+'。';}ctx.setExtensionPrompt('iphonia.voice-lite',prompt,1,0,false,0);}
