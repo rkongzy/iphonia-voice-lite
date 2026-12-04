@@ -23,8 +23,8 @@ function renderSettings(){
  const check=(attrs,title,hint='')=>`<label class="ivl-check"><input type="checkbox" ${attrs}><span class="ivl-check-body"><span class="ivl-check-title">${title}</span>${hint?`<span class="ivl-hint">${hint}</span>`:''}</span></label>`;
  const field=(label,control)=>`<label class="ivl-field"><span class="ivl-field-label">${label}</span>${control}</label>`;
  const roles=s.roles.map((r,i)=>`<section class="ivl-role" data-role="${i}"><header class="ivl-role-head"><h4 class="ivl-role-title">角色 ${i+1}</h4></header>${field('角色名',`<input data-r="name" value="${esc(r.name)}">`)}${field('别名（逗号分隔）',`<input data-r="aliases" value="${esc(r.aliases.join('、'))}">`)}${field('Fish 音色 ID',`<input data-r="voice" value="${esc(r.voice)}">`)}${check(`data-r="blocked" ${r.blocked?'checked':''}`,'禁止此角色生成与播放语音')}<button type="button" data-remove="${i}">移除此配置</button></section>`).join('');
- root.innerHTML=`<details open><summary>iPhonia Voice Lite · 0.1.2</summary>
- <div class="ivl-body">
+ root.innerHTML=`<div class="ivl-body">
+ <p class="ivl-version">版本 0.1.3</p>
  <p class="ivl-callout">私人提取测试版。仅支持 Fish API，不支持订阅积分、OAuth 或 MCP。不使用代理。新生成会消耗语音额度。</p>
  <label class="ivl-switch-row"><span class="ivl-check-body"><span class="ivl-check-title">启用正文配音</span></span><input type="checkbox" data-field="enabled" ${s.enabled?'checked':''}></label>
  <section class="ivl-card"><header class="ivl-card-head"><h3 class="ivl-card-title">连接</h3><p class="ivl-card-hint">不探测付费接口，不猜测模型可用性。Fish 原生端点跨域不通时明确报错，不会偷偷改用代理。自定义端点会收到密钥和台词，只填你信任的地址。</p></header>
@@ -51,7 +51,7 @@ function renderSettings(){
  <div class="ivl-actions"><button type="button" class="ivl-primary" data-act="save">保存设置</button><button type="button" data-act="stop">停止生成/播放</button><button type="button" data-act="clear-cache" title="清空本扩展缓存">清空缓存</button><button type="button" data-act="acknowledge" title="可能再次扣费">解除失败保护</button></div>
  <p class="ivl-note">回复后额外调用模型补配音：本版尚未实现。无标记的旧消息不会朗读。请勿同时启用其他扩展的同一套配音规则。</p>
  <output class="ivl-status" role="status" aria-live="polite">设置未提交前不生效</output>
- </div></details>`;
+ </div>`;
  root.querySelector('[data-key]').value=keyDraft;app.status=root.querySelector('.ivl-status');
 }
 function collect(){const out={...(app.draft||app.settings)};for(const el of app.root.querySelectorAll('[data-field]'))out[el.dataset.field]=el.type==='checkbox'?el.checked:el.type==='number'?Number(el.value):el.value;
@@ -92,14 +92,26 @@ export async function registerChatSurface(){
  await initialize();
 }
 function subscribe(ctx,name,fn){const event=ctx.eventTypes?.[name];if(event){ctx.eventSource.on(event,fn);listeners.push(()=>ctx.eventSource.removeListener(event,fn));}}
+function settingsMount(){return document.getElementById('extensions_settings2')??document.getElementById('extensions_settings');}
+function ensureSettingsShell(){
+ let shell=document.getElementById('iphonia-voice-lite-settings');
+ if(!shell){
+  const mount=settingsMount();if(!mount)throw Error('未发现扩展设置容器；请等待宿主加载后刷新');
+  shell=document.createElement('div');shell.id='iphonia-voice-lite-settings';
+  shell.innerHTML='<div class="inline-drawer"><div class="inline-drawer-toggle inline-drawer-header"><b>iPhonia Voice Lite</b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div><div class="inline-drawer-content ivl-settings" style="display:none"></div></div>';
+  mount.append(shell);
+ }
+ const root=shell.querySelector('.inline-drawer-content.ivl-settings');
+ if(!root)throw Error('设置面板结构损坏');
+ return {shell,root};
+}
 export async function initialize(){if(app)return app;if(disposed)return null;if(initializing)return initializing;
  initializing=(async()=>{
  const ctx=context();if(!ctx?.extensionSettings||!ctx?.eventSource?.on||!ctx?.saveSettingsDebounced)throw Error('未发现兼容的 SillyTavern 宿主接口');
- const root=document.createElement('section');root.className='ivl-settings';root.id='iphonia-voice-lite-settings';
- const mount=document.querySelector('#extensions_settings');if(!mount)throw Error('未发现扩展设置容器；请等待宿主加载后刷新');mount.append(root);
+ const {shell,root}=ensureSettingsShell();
  const settings=normalize(ctx.extensionSettings[NAMESPACE]);ctx.extensionSettings[NAMESPACE]=structuredClone(settings);ctx.saveSettingsDebounced();
  const keys=new KeySession(settings.scope,safeStorage());const sink=new BrowserAudio();const cache=new AudioCache(settings.scope,warn,globalThis.indexedDB,{limit:async()=>100*1024*1024});
- app={settings,keys,sink,cache,root,target:null,status:null};const instance=app;app.engine=new VoiceEngine({settings:()=>instance.settings,key:()=>keys.get(),cache,sink,notice:warn,storage:safeStorage(),scope:settings.scope});renderSettings();
+ app={settings,keys,sink,cache,shell,root,target:null,status:null};const instance=app;app.engine=new VoiceEngine({settings:()=>instance.settings,key:()=>keys.get(),cache,sink,notice:warn,storage:safeStorage(),scope:settings.scope});renderSettings();
  root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;try{
   if(b.dataset.remove!==undefined){const next=collect();next.roles.splice(Number(b.dataset.remove),1);app.draft=next;renderSettings();note('草稿已修改，请保存');return;}
   switch(b.dataset.act){
@@ -123,7 +135,7 @@ export async function initialize(){if(app)return app;if(disposed)return null;if(
 }
 export function disable(){if(!app)return;app.engine.stop();app.settings.enabled=false;context().extensionSettings[NAMESPACE]=structuredClone(app.settings);context().saveSettingsDebounced();inject();removeBars();renderSettings();}
 export function enable(){if(!app)return initialize();app.settings.enabled=true;context().extensionSettings[NAMESPACE]=structuredClone(app.settings);context().saveSettingsDebounced();inject();scanMounted();renderSettings();}
-export async function dispose(){if(disposed)return;disposed=true;observer?.disconnect();observer=null;for(const off of listeners.splice(0))off();removeBars();mounts.clear();if(app){app.settings.enabled=false;inject();app.root.remove();app.keys.close();await app.engine.close();app=null;}}
+export async function dispose(){if(disposed)return;disposed=true;observer?.disconnect();observer=null;for(const off of listeners.splice(0))off();removeBars();mounts.clear();if(app){app.settings.enabled=false;inject();app.shell.remove();app.keys.close();await app.engine.close();app=null;}}
 function boot(){initialize().catch(error=>{console.warn('iPhonia Voice Lite：'+errorText(error));});}
 if(typeof document!=='undefined'){
  globalThis.addEventListener('pagehide',()=>{app?.engine.stop();app?.keys.close();},{once:true});

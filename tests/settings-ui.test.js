@@ -7,13 +7,37 @@ import path from 'node:path';
 const root=fileURLToPath(new URL('..',import.meta.url));
 const read=async name=>readFile(path.join(root,name),'utf8');
 
-test('version is 0.1.2 across package, manifest, and settings title', async()=>{
+test('version is 0.1.3 in package, manifest, body label, and README', async()=>{
  const [pkg,manifest,index,readme]=await Promise.all(['package.json','manifest.json','index.js','README.md'].map(read));
- assert.match(pkg,/"version": "0.1.2"/);
- assert.match(manifest,/"version": "0.1.2"/);
- assert.match(index,/iPhonia Voice Lite · 0\.1\.2/);
- assert.match(readme,/iPhonia Voice Lite 0\.1\.2/);
+ assert.match(pkg,/"version": "0.1.3"/);
+ assert.match(manifest,/"version": "0.1.3"/);
+ assert.match(index,/class="ivl-version">版本 0\.1\.3</);
+ assert.match(readme,/iPhonia Voice Lite 0\.1\.3/);
  assert.match(manifest,/"display_name": "iPhonia Voice Lite"/);
+ assert.doesNotMatch(index,/iPhonia Voice Lite ·/);
+});
+
+test('settings list row uses the host inline-drawer, not a custom summary', async()=>{
+ const [index,css]=await Promise.all(['index.js','style.css'].map(read));
+ assert.match(index,/getElementById\('extensions_settings2'\)\s*\?\?/);
+ assert.match(index,/getElementById\('extensions_settings'\)/);
+ assert.match(index,/class="inline-drawer"/);
+ assert.match(index,/class="inline-drawer-toggle inline-drawer-header"/);
+ assert.match(index,/<b>iPhonia Voice Lite<\/b>/);
+ assert.match(index,/class="inline-drawer-icon fa-solid fa-circle-chevron-down down"/);
+ assert.match(index,/class="inline-drawer-content ivl-settings"/);
+ assert.match(index,/style="display:none"/);
+ assert.match(index,/function ensureSettingsShell\(/);
+ assert.match(index,/app\.shell\.remove\(\)/);
+ assert.doesNotMatch(index,/<details/);
+ assert.doesNotMatch(index,/<summary>/);
+ assert.doesNotMatch(css,/\.ivl-settings\s*>\s*details/);
+ assert.doesNotMatch(css,/summary::after/);
+ assert.doesNotMatch(css,/\.inline-drawer-header/);
+ assert.doesNotMatch(css,/\.inline-drawer-toggle/);
+ assert.doesNotMatch(css,/\.rbt-/);
+ assert.doesNotMatch(css,/--rbd-/);
+ assert.doesNotMatch(css,/--rbt-/);
 });
 
 test('settings chrome uses soft cards, fields, and check hierarchy', async()=>{
@@ -36,9 +60,6 @@ test('settings chrome uses soft cards, fields, and check hierarchy', async()=>{
  assert.match(css,/\.ivl-switch-row\s*\{/);
  assert.match(css,/overflow-wrap:\s*break-word/);
  assert.doesNotMatch(css,/overflow-wrap:\s*anywhere/);
- assert.doesNotMatch(css,/\.rbt-/);
- assert.doesNotMatch(css,/--rbd-/);
- assert.doesNotMatch(css,/--rbt-/);
 });
 
 test('short labels and checkbox hints remain', async()=>{

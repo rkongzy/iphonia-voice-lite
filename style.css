@@ -34,31 +34,12 @@
 .ivl-settings *::before,
 .ivl-settings *::after { box-sizing: border-box; }
 
-.ivl-settings > details { margin: 0; }
-.ivl-settings > details > summary {
-  list-style: none;
-  cursor: pointer;
-  min-height: 36px;
-  margin: 0 0 var(--ivl-s3);
-  padding: var(--ivl-s2) var(--ivl-s3);
-  border-radius: var(--ivl-r-m);
-  background: var(--ivl-soft);
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.35;
+.ivl-version {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ivl-t3);
 }
-.ivl-settings > details > summary::-webkit-details-marker { display: none; }
-.ivl-settings > details > summary::after {
-  content: '';
-  float: right;
-  width: 0.45em;
-  height: 0.45em;
-  margin-top: 0.45em;
-  border-right: 2px solid var(--ivl-t3);
-  border-bottom: 2px solid var(--ivl-t3);
-  transform: rotate(45deg);
-}
-.ivl-settings > details[open] > summary::after { transform: rotate(-135deg); margin-top: 0.65em; }
 
 .ivl-body {
   display: flex;
