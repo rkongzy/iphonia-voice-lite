@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseLines} from '../core/parse.js';
-import {isInner,displayText,markFromLines,waveMarks,unmark,renderFromLines,applyWavesToHtml,ensureWavesHtml,formatDisplay,installFormatterHooks,resolveWaveClick,actionsRowHtml,unwaveFramed} from '../core/typography.js';
+import {isInner,displayText,markFromLines,waveMarks,unmark,renderFromLines,applyWavesToHtml,ensureWavesHtml,formatDisplay,installFormatterHooks,resolveWaveClick,unwaveFramed} from '../core/typography.js';
 
 const marker='ivl-test';
 const rawDefault='旁白。“你好”<tts>阿青|happy|こんにちは</tts>结尾。';
@@ -154,15 +154,18 @@ test('unwaveFramed restores translations inside a framed block',()=>{
  assert.match(out,/“你好”/);
 });
 
-test('actions row lists 整条播放, 只生成并缓存 and 停止 without wrapping chip text',()=>{
- const row=actionsRowHtml(4,marker);
- assert.match(row,/class="ivl-actions-row"/);
- assert.match(row,/data-ivl-action="all">整条播放</);
- assert.match(row,/data-ivl-action="generate">只生成并缓存</);
- assert.match(row,/data-ivl-action="stop">停止</);
- assert.doesNotMatch(row,/配音 ·/);
- assert.doesNotMatch(row,/<details/);
- assert.doesNotMatch(row,/<summary/);
+test('typography helpers do not emit an under-message actions row',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const {fileURLToPath}=await import('node:url');
+ const path=await import('node:path');
+ const root=fileURLToPath(new URL('..',import.meta.url));
+ const [typ,index,css]=await Promise.all(['core/typography.js','index.js','style.css'].map(name=>readFile(path.join(root,name),'utf8')));
+ assert.doesNotMatch(typ,/actionsRowHtml|ivl-actions-row/);
+ assert.doesNotMatch(index,/actionsRowHtml|mountActions|ivl-actions-row/);
+ assert.doesNotMatch(css,/\.ivl-actions-row/);
+ const html=renderFromLines(rawDefault,parseLines(rawDefault),marker);
+ assert.doesNotMatch(html,/整条播放|只生成并缓存/);
+ assert.equal(hasWave(html),true);
 });
 
 test('installFormatterHooks registers BEFORE_REGEX and AFTER_MARKDOWN and hides tags',()=>{
@@ -196,13 +199,13 @@ test('hooks are not installed without addHook',()=>{
  assert.equal(installFormatterHooks({messageFormatter:{}},{marker}).hooked,false);
 });
 
-test('resolveWaveClick reads line and whole-message actions and ignores foreign tokens',()=>{
+test('resolveWaveClick reads a line wave and ignores foreign tokens',()=>{
  const attach=(spec,parent=null)=>{
   const el={dataset:spec.dataset||{},className:spec.className||'',attrs:spec.attrs||{},parent,getAttribute:name=>el.attrs?.[name],closest(sel){
    let n=el;
    while(n){
-    if(sel==='[data-ivl-action]'&&n.dataset?.ivlAction)return n;
-    if(sel==='[data-ivl-token], .ivl-actions-row'&&(n.dataset?.ivlToken||/\bivl-actions-row\b/.test(n.className)))return n;
+    if(sel==='[data-ivl-action="line"]'&&n.dataset?.ivlAction==='line')return n;
+    if(sel==='[data-ivl-token]'&&n.dataset?.ivlToken)return n;
     if(sel==='.mes[mesid]'&&n.attrs?.mesid!=null&&/\bmes\b/.test(n.className))return n;
     n=n.parent;
    }
@@ -215,8 +218,7 @@ test('resolveWaveClick reads line and whole-message actions and ignores foreign 
  assert.deepEqual(resolveWaveClick(button,marker),{action:'line',id:3,index:1});
  const foreign=attach({dataset:{ivlAction:'line'}},attach({className:'ivl-utterance',dataset:{ivlLine:0,ivlToken:'other'}},mes));
  assert.equal(resolveWaveClick(foreign,marker),null);
- const all=attach({dataset:{ivlAction:'all'}},attach({className:'ivl-actions-row',dataset:{ivlId:'3',ivlToken:marker}},mes));
- assert.deepEqual(resolveWaveClick(all,marker),{action:'all',id:3,index:undefined});
+ assert.equal(resolveWaveClick(attach({dataset:{ivlAction:'all'}}),marker),null);
  assert.equal(resolveWaveClick(attach({dataset:{}}),marker),null);
 });
 

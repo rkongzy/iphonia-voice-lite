@@ -335,25 +335,6 @@
   cursor: not-allowed;
 }
 
-/* Compact whole-message controls under the body; not a wrapping chip. */
-.ivl-actions-row {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 6px;
-  margin: 8px 0 2px;
-  overflow-x: auto;
-  max-width: 100%;
-}
-.ivl-actions-row .menu_button {
-  flex: 0 0 auto;
-  margin: 0;
-  white-space: nowrap;
-  min-height: 36px;
-  padding: 4px 10px;
-  font-size: 0.85em;
-}
-
 /* Chat typography: inline 译文 + 5-bar wave, prefixed ivl- to avoid colliding with ST-iPhonie. */
 [data-ivl-line]{display:inline}
 #chat [data-ivl-line][data-ivl-inner] [data-ivl-translation],
@@ -405,8 +386,7 @@
   .ivl-settings select,
   .ivl-actions .menu_button,
   .ivl-update .menu_button,
-  .ivl-entry-controls .menu_button,
-  .ivl-actions-row .menu_button { min-height: 44px; }
+  .ivl-entry-controls .menu_button { min-height: 44px; }
 }
 
 /* Roles sheet: extracted list/search/editor/group styles from upstream 角色 App, ivl- prefixed. */

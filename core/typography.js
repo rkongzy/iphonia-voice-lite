@@ -60,19 +60,16 @@ export function formatDisplay(raw,marker,{marks=false,markRoles=null,id=null}={}
  if(marks){if(markRoles&&id!=null)markRoles.set(Number(id),{roles:lines.map(l=>l.role),inner});return markFromLines(raw,lines,inner);}
  return renderFromLines(raw,lines,marker,inner);
 }
-export function actionsRowHtml(id,marker){return `<div class="ivl-actions-row" data-ivl-id="${Number(id)}" data-ivl-token="${escapeHTML(marker)}"><button type="button" class="menu_button" data-ivl-action="all">整条播放</button><button type="button" class="menu_button" data-ivl-action="generate">只生成并缓存</button><button type="button" class="menu_button" data-ivl-action="stop">停止</button></div>`;}
 export function resolveWaveClick(target,marker){
- const button=target?.closest?.('[data-ivl-action]');
+ const button=target?.closest?.('[data-ivl-action="line"]');
  if(!button)return null;
- const owner=button.closest('[data-ivl-token], .ivl-actions-row');
- if(owner?.dataset?.ivlToken&&owner.dataset.ivlToken!==marker)return null;
+ const owner=button.closest('[data-ivl-token]');
+ if(!owner||(owner.dataset?.ivlToken&&owner.dataset.ivlToken!==marker))return null;
  const mes=button.closest('.mes[mesid]');
- const id=Number(mes?.getAttribute('mesid')??owner?.dataset?.ivlId);
- const action=button.dataset.ivlAction;
- const index=action==='line'?Number(owner?.dataset?.ivlLine):undefined;
- if(action==='line'&&!Number.isInteger(index))return null;
- if(!Number.isInteger(id))return null;
- return {action,id,index};
+ const id=Number(mes?.getAttribute('mesid'));
+ const index=Number(owner.dataset?.ivlLine);
+ if(!Number.isInteger(id)||!Number.isInteger(index))return null;
+ return {action:'line',id,index};
 }
 export function installFormatterHooks(ctx,{getEnabled=()=>true,marker,markRoles=new Map()}={}){
  const fmt=ctx?.messageFormatter;

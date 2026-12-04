@@ -8,14 +8,14 @@ import {auditionGate,normalizeRole} from './core/roles.js';
 import {parseLines} from './core/parse.js';
 import {buildRequest,checkedEndpoint,checkedRelay,fingerprint} from './core/request.js';
 import {sha256Hex} from './upstream/hash.js';
-import {ensureWavesHtml,installFormatterHooks,resolveWaveClick,actionsRowHtml,renderFromLines,isInner} from './core/typography.js';
+import {ensureWavesHtml,installFormatterHooks,resolveWaveClick,renderFromLines,isInner} from './core/typography.js';
 import {decorateState,playedKey,createWaveMotion} from './core/waves.js';
 import {VoiceEngine} from './core/engine.js';
 import {KeySession} from './core/keys.js';
 import {DISPLAY_NAME,TOAST_RELOAD,TOAST_UP_TO_DATE,announceReload,applyUpdateResult,requestExtensionUpdate,resolveUpdateTarget,updateRequestHeaders} from './core/update.js';
 
 let app=null,initializing=null,registration=null,processor=null,observer=null,queued=false,disposed=false,hooked=false;
-const listeners=[],rows=new Set(),mounts=new Map(),markRoles=new Map(),played=new Set();
+const listeners=[],mounts=new Map(),markRoles=new Map(),played=new Set();
 const marker='ivl-'+Math.random().toString(36).slice(2,10);
 let lineMedia=null,motion=null;
 const managed=()=>!!globalThis.__TAURITAVERN__?.api?.chatSurface?.isManagedOwnershipRequired?.();
@@ -34,7 +34,7 @@ function renderSettings(){
  root.innerHTML=`<div class="ivl-body">
  <div class="ivl-entry-controls"><button type="button" class="menu_button" data-act="play-latest">整条播放</button><button type="button" class="menu_button" data-act="stop">停止</button></div>
  <output class="ivl-status" role="status" aria-live="polite">${esc(prevStatus)}</output>
- <p class="ivl-version">版本 0.1.11</p>
+ <p class="ivl-version">版本 0.1.12</p>
  <div class="ivl-update"><button type="button" class="menu_button" data-act="update">检查更新</button></div>
  <p class="ivl-callout">私人提取测试版。仅支持 Fish API，不支持订阅积分、OAuth 或 MCP。只有填写了中转地址时才会走中转，不会在背后改用其他地址。新生成会消耗语音额度。</p>
  <div class="ivl-group">${switchRow(`data-field="enabled" ${s.enabled?'checked':''}`,'启用正文配音')}</div>
@@ -117,7 +117,7 @@ function collect(){const out={...(app.draft||app.settings)};for(const el of app.
  out.roles=(app.draft||app.settings).roles;out.roleGroups=(app.draft||app.settings).roleGroups;out.voicePool=(app.draft||app.settings).voicePool;return normalize(out);}
 function saveSettings(){const next=collect();if(next.prompt&&typeof context()?.setExtensionPrompt!=='function')throw Error('此宿主未提供提示注入接口，请关闭主回复提示注入');validateRoles(next.roles);checkedEndpoint(next.endpoint,next.allowLoopback);checkedRelay(next.relay,next.allowLoopback);if(!Number.isFinite(next.speed)||next.speed<0.5||next.speed>2)throw Error('语速应为 0.5–2');
  app.engine.stop();const typed=app.root.querySelector('[data-key]').value;app.keys.set(typed.trim()?typed:app.keys.get(),app.root.querySelector('[data-persist]').checked);
- app.settings=next;app.draft=null;app.root.querySelector('[data-key]').value='';const ctx=context();ctx.extensionSettings[NAMESPACE]=structuredClone(next);ctx.saveSettingsDebounced();inject();removeRows();processor?.refresh?.();scanMounted();renderSettings();app.rolesPanel?.refresh?.();note('已保存。没有发送任何 TTS 测试请求。');}
+ app.settings=next;app.draft=null;app.root.querySelector('[data-key]').value='';const ctx=context();ctx.extensionSettings[NAMESPACE]=structuredClone(next);ctx.saveSettingsDebounced();inject();processor?.refresh?.();scanMounted();renderSettings();app.rolesPanel?.refresh?.();note('已保存。没有发送任何 TTS 测试请求。');}
 function inject(){const ctx=context();if(typeof ctx?.setExtensionPrompt!=='function')return;const s=app.settings;let prompt='';if(s.enabled&&s.prompt){prompt='保留正常正文，不改变文风。每段真正说出口的对白后附：<tts>实际角色名|简短情绪|同一句完整朗读文字</tts>。每位角色独立标签。旁白和心理描写不要标记。不要输出格式示例或代码块。';const blocked=s.roles.filter(r=>r.blocked).map(r=>r.name);if(blocked.length)prompt+='这些角色不要写配音标签：'+blocked.join('、')+'。';}ctx.setExtensionPrompt('iphonia.voice-lite',prompt,1,0,false,0);}
 async function action(kind,snap,index){
  if(!snap?.valid())return;
@@ -164,14 +164,6 @@ async function decorateWaves(element,snap){
  }
  motion?.animateLines();
 }
-function mountActions(id,element,content){
- const existing=element.querySelector(':scope > .ivl-actions-row')||content?.nextElementSibling?.classList?.contains('ivl-actions-row')&&content.nextElementSibling||content?.parentElement?.querySelector(':scope > .ivl-actions-row');
- if(existing){rows.add(existing);return existing;}
- const wrap=document.createElement('div');wrap.innerHTML=actionsRowHtml(id,marker);const row=wrap.firstElementChild;
- if(content?.parentNode)content.after(row);else element.append(row);
- rows.add(row);return row;
-}
-function removeRows(){for(const r of [...rows])r.remove();rows.clear();}
 function applyTypography(id,element,content){
  if(!app||!app.settings.enabled)return ()=>{};
  const snap=snapshot(Number(id));if(!snap)return ()=>{};
@@ -183,9 +175,8 @@ function applyTypography(id,element,content){
    box.innerHTML=ctx.messageFormatting(renderFromLines(snap.raw,lines,marker,lines.map(isInner)),msg.name,msg.is_system,msg.is_user,snap.id,msg.extra?.uses_system_ui?{MESSAGE_ALLOW_SYSTEM_UI:true}:{},false);
   }else box.innerHTML=ensureWavesHtml(box.innerHTML,snap.raw,marker);
  }
- const row=mountActions(id,element,box);
  decorateWaves(element,snap);
- return ()=>{if(app?.target===snap.id)app.engine.stop();row?.remove();rows.delete(row);};
+ return ()=>{if(app?.target===snap.id)app.engine.stop();};
 }
 function scanMounted(){if(!app)return;if(managed()){for(const [el,m] of mounts)if(m.chat===context()?.chat&&m.raw===String(m.chat[m.id]?.mes||'')&&!m.signal.aborted)applyTypography(m.id,el,el.querySelector('.mes_text'));return;}for(const el of document.querySelectorAll('#chat .mes[mesid]'))applyTypography(el.getAttribute('mesid'),el);}
 function queueScan(){if(queued)return;queued=true;queueMicrotask(()=>{queued=false;if(app&&!disposed)scanMounted();});}
@@ -196,9 +187,6 @@ function onChatClick(event){
  const snap=snapshot(hit.id);
  if(!snap){note('找不到这段声波所在的消息，请刷新后再试');return;}
  if(hit.action==='line')action('play',snap,hit.index);
- else if(hit.action==='all')action('play',snap);
- else if(hit.action==='generate')action('generate',snap);
- else if(hit.action==='stop'){app.engine.stop();app.playing=null;motion?.animateLines();note('已停止；已经发送的上游请求不保证停止计费');}
 }
 export async function registerChatSurface(){
  const api=globalThis.__TAURITAVERN__?.api?.chatSurface;
@@ -261,7 +249,7 @@ export async function initialize(){if(app)return app;if(disposed)return null;if(
    case 'update':{b.disabled=true;try{const target=resolveUpdateTarget({scriptUrl:import.meta.url,document});const result=await requestExtensionUpdate({fetch:globalThis.fetch.bind(globalThis),headers:updateRequestHeaders(context()),extensionName:target.extensionName,global:target.global});applyUpdateResult(result,{toastr:globalThis.toastr,location:globalThis.location});note(result.kind==='updated'?TOAST_RELOAD:result.kind==='upToDate'?TOAST_UP_TO_DATE:result.message||'更新失败');}finally{b.disabled=false;}break;}
   }
  }catch(error){if(b.dataset.act==='update')globalThis.toastr?.error?.(errorText(error),DISPLAY_NAME+' 更新失败');note(errorText(error));}});
- for(const name of ['CHAT_CHANGED','MESSAGE_SWIPED','MESSAGE_EDITED','MESSAGE_UPDATED','MESSAGE_DELETED'])subscribe(ctx,name,()=>{app.engine.stop();app.playing=null;motion?.animateLines();if(name==='CHAT_CHANGED'){played.clear();markRoles.clear();}removeRows();queueScan();});
+ for(const name of ['CHAT_CHANGED','MESSAGE_SWIPED','MESSAGE_EDITED','MESSAGE_UPDATED','MESSAGE_DELETED'])subscribe(ctx,name,()=>{app.engine.stop();app.playing=null;motion?.animateLines();if(name==='CHAT_CHANGED'){played.clear();markRoles.clear();}queueScan();});
  for(const name of ['CHARACTER_MESSAGE_RENDERED','GENERATION_ENDED'])subscribe(ctx,name,queueScan);
  subscribe(ctx,'GENERATION_AFTER_COMMANDS',inject);subscribe(ctx,'MESSAGE_RECEIVED',id=>{queueScan();const snap=snapshot(Number.isInteger(Number(id))?Number(id):(context().chat||[]).length-1);if(app.settings.enabled&&app.settings.autoGenerate&&snap)action('generate',snap);});
  if(!hooked){const result=installFormatterHooks(ctx,{getEnabled:()=>!!app?.settings.enabled&&!disposed,marker,markRoles});hooked=result.hooked;}
@@ -273,15 +261,15 @@ export async function initialize(){if(app)return app;if(disposed)return null;if(
  document.addEventListener('visibilitychange',syncWaveMotion);
  listeners.push(()=>{if(lineMedia?.removeEventListener)lineMedia.removeEventListener('change',syncWaveMotion);else lineMedia?.removeListener?.(syncWaveMotion);document.removeEventListener('visibilitychange',syncWaveMotion);motion?.stop();motion=null;lineMedia=null;});
  const api=globalThis.__TAURITAVERN__?.api?.chatSurface;if(!api?.isManagedOwnershipRequired?.()){
-  const chat=document.querySelector('#chat');if(chat){observer=new MutationObserver(records=>{const ours=n=>n.nodeType===1&&(n.classList?.contains('ivl-actions-row')||n.classList?.contains('ivl-utterance')||n.closest?.('.ivl-actions-row, .ivl-utterance, [data-ivl-line]'));const external=records.some(r=>!r.target.closest?.('.ivl-actions-row, .ivl-utterance, [data-ivl-line]')&&[...r.addedNodes,...r.removedNodes].some(n=>!ours(n)));if(external){if(app.target!==null&&!app.activeSnap?.valid())app.engine.stop();queueScan();}});observer.observe(chat,{childList:true,subtree:true});}
+  const chat=document.querySelector('#chat');if(chat){observer=new MutationObserver(records=>{const ours=n=>n.nodeType===1&&(n.classList?.contains('ivl-utterance')||n.closest?.('.ivl-utterance, [data-ivl-line]'));const external=records.some(r=>!r.target.closest?.('.ivl-utterance, [data-ivl-line]')&&[...r.addedNodes,...r.removedNodes].some(n=>!ours(n)));if(external){if(app.target!==null&&!app.activeSnap?.valid())app.engine.stop();queueScan();}});observer.observe(chat,{childList:true,subtree:true});}
  }
  inject();scanMounted();return app;
  })().finally(()=>{initializing=null;});return initializing;
 }
 export function onExtensionUpdated(){announceReload({toastr:globalThis.toastr,location:globalThis.location});}
-export function disable(){if(!app)return;app.engine.stop();app.playing=null;motion?.animateLines();app.settings.enabled=false;context().extensionSettings[NAMESPACE]=structuredClone(app.settings);context().saveSettingsDebounced();inject();removeRows();processor?.refresh?.();renderSettings();}
+export function disable(){if(!app)return;app.engine.stop();app.playing=null;motion?.animateLines();app.settings.enabled=false;context().extensionSettings[NAMESPACE]=structuredClone(app.settings);context().saveSettingsDebounced();inject();processor?.refresh?.();renderSettings();}
 export function enable(){if(!app)return initialize();app.settings.enabled=true;context().extensionSettings[NAMESPACE]=structuredClone(app.settings);context().saveSettingsDebounced();inject();processor?.refresh?.();scanMounted();renderSettings();}
-export async function dispose(){if(disposed)return;disposed=true;observer?.disconnect();observer=null;for(const off of listeners.splice(0))off();removeRows();mounts.clear();played.clear();markRoles.clear();if(app){app.settings.enabled=false;inject();app.rolesPanel?.dispose?.();app.shell.remove();app.keys.close();await app.engine.close();app=null;}}
+export async function dispose(){if(disposed)return;disposed=true;observer?.disconnect();observer=null;for(const off of listeners.splice(0))off();mounts.clear();played.clear();markRoles.clear();if(app){app.settings.enabled=false;inject();app.rolesPanel?.dispose?.();app.shell.remove();app.keys.close();await app.engine.close();app=null;}}
 function boot(){initialize().catch(error=>{console.warn('iPhonia Voice Lite：'+errorText(error));});}
 if(typeof document!=='undefined'){
  globalThis.addEventListener('pagehide',()=>{app?.engine.stop();if(app)app.playing=null;motion?.stop();app?.keys.close();},{once:true});
