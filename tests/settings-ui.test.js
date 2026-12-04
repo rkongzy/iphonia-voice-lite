@@ -7,12 +7,12 @@ import path from 'node:path';
 const root=fileURLToPath(new URL('..',import.meta.url));
 const read=async name=>readFile(path.join(root,name),'utf8');
 
-test('version is 0.1.12 in package, manifest, body label, and README', async()=>{
+test('version is 0.1.13 in package, manifest, body label, and README', async()=>{
  const [pkg,manifest,index,readme]=await Promise.all(['package.json','manifest.json','index.js','README.md'].map(read));
- assert.match(pkg,/"version": "0.1.12"/);
- assert.match(manifest,/"version": "0.1.12"/);
- assert.match(index,/class="ivl-version">版本 0\.1\.12</);
- assert.match(readme,/iPhonia Voice Lite 0\.1\.12/);
+ assert.match(pkg,/"version": "0.1.13"/);
+ assert.match(manifest,/"version": "0.1.13"/);
+ assert.match(index,/class="ivl-version">版本 0\.1\.13</);
+ assert.match(readme,/iPhonia Voice Lite 0\.1\.13/);
  assert.match(manifest,/"display_name": "iPhonia Voice Lite"/);
  assert.doesNotMatch(index,/iPhonia Voice Lite ·/);
 });
@@ -90,7 +90,8 @@ test('short labels and checkbox hints remain', async()=>{
  assert.match(index,/解除失败保护/);
  assert.match(index,/保存本机语音缓存/);
  assert.match(index,/写入失败时仍会播放/);
- assert.match(index,/未听完也可能计费/);
+ assert.match(index,/即使之后没点播放也可能计费/);
+ assert.match(index,/新回复内容稳定再后台生成并缓存/);
 });
 
 test('connection group has 中转地址 field and no hidden proxy', async()=>{

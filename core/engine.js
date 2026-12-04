@@ -4,12 +4,13 @@ import {fetchAudio,abortError,raceAbort} from './transport.js';
 import {sha256Hex} from '../upstream/hash.js';
 // One admission gate for clicks, whole replies, pre-generation and lookahead. Never auto-retry.
 export class VoiceEngine{
- constructor({settings,key,cache,sink,fetcher=globalThis.fetch,notice=()=>{},storage=null,scope='local',transport=fetchAudio,cacheWaitMs=2000}){Object.assign(this,{settings,key,cache,sink,fetcher,notice,transport,storage,cacheWaitMs});this.lockKey='iphoniaVoiceLite.uncertain.'+scope;this.inflight=new Map();this.uncertain=new Set();this.epoch=0;this.controller=new AbortController();try{this.uncertain=new Set(JSON.parse(storage?.getItem(this.lockKey)||'[]'));}catch{}}
+ constructor({settings,key,cache,sink,fetcher=globalThis.fetch,notice=()=>{},storage=null,scope='local',transport=fetchAudio,cacheWaitMs=2000}){Object.assign(this,{settings,key,cache,sink,fetcher,notice,transport,storage,cacheWaitMs});this.lockKey='iphoniaVoiceLite.uncertain.'+scope;this.inflight=new Map();this.uncertain=new Set();this.epoch=0;this.prepareEpoch=0;this.controller=new AbortController();this.prepareController=new AbortController();try{this.uncertain=new Set(JSON.parse(storage?.getItem(this.lockKey)||'[]'));}catch{}}
  remember(){try{this.storage?.setItem(this.lockKey,JSON.stringify([...this.uncertain].slice(-500)));}catch{this.notice('失败保护只保留在当前会话；请勿刷新后自动重复生成');}}
  acknowledge(){this.uncertain.clear();this.remember();}
- stop(){this.epoch++;this.controller.abort(abortError());this.controller=new AbortController();this.sink.stop();if(typeof this.cache.epoch==='number')this.cache.epoch++;}
- ticket(valid=()=>true){return {epoch:this.epoch,signal:this.controller.signal,valid};}
- check(t){if(t.signal.aborted||t.epoch!==this.epoch||!t.valid())throw abortError();}
+ stop({all=false}={}){this.epoch++;this.controller.abort(abortError());this.controller=new AbortController();this.sink.stop();if(all)this.abortPrepare();}
+ abortPrepare(){this.prepareEpoch++;this.prepareController.abort(abortError());this.prepareController=new AbortController();if(typeof this.cache.epoch==='number')this.cache.epoch++;}
+ ticket(valid=()=>true,{prepare=false}={}){return prepare?{epoch:this.prepareEpoch,signal:this.prepareController.signal,valid,kind:'prepare'}:{epoch:this.epoch,signal:this.controller.signal,valid,kind:'play'};}
+ check(t){const epoch=t.kind==='prepare'?this.prepareEpoch:this.epoch;if(t.signal.aborted||t.epoch!==epoch||!t.valid())throw abortError();}
  async cacheWork(work,t){let timer;try{return await raceAbort(Promise.race([Promise.resolve().then(work),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('cache timeout')),this.cacheWaitMs);})]),t.signal);}finally{clearTimeout(timer);}}
  async make(line,t=this.ticket()){
   this.check(t);if(!policy(this.settings(),line).allowed)return null;
@@ -34,8 +35,10 @@ export class VoiceEngine{
    finally{if(this.inflight.get(key)===entry)this.inflight.delete(key);}
   });entry.promise=job;this.inflight.set(key,entry);return job;
  }
- async run(lines,{play=true,valid=()=>true,prefetch=false,onLine=()=>{}}={}){
-  const t=this.ticket(valid);let ahead=null,count=0,skipped=0;
+ async run(lines,{play=true,valid=()=>true,prefetch=false,onLine=()=>{},prepare=!play}={}){
+  if(play)prepare=false;
+  if(prepare){this.prepareEpoch++;this.prepareController.abort(abortError());this.prepareController=new AbortController();}
+  const t=this.ticket(valid,{prepare});let ahead=null,count=0,skipped=0;
   try{
   if(play){await this.sink.unlock();this.check(t);}
   for(let i=0;i<lines.length;i++){
@@ -51,7 +54,7 @@ export class VoiceEngine{
    count++;
   }
   return {count,skipped};
-  }catch(error){if(t.epoch===this.epoch)this.stop();throw error;}
+  }catch(error){if(t.kind==='prepare'){if(t.epoch===this.prepareEpoch)this.abortPrepare();}else if(t.epoch===this.epoch)this.stop();throw error;}
  }
- async close(){this.stop();await Promise.allSettled([Promise.resolve().then(()=>this.sink.close?.()),Promise.resolve().then(()=>this.cache.close?.())]);}
+ async close(){this.stop({all:true});await Promise.allSettled([Promise.resolve().then(()=>this.sink.close?.()),Promise.resolve().then(()=>this.cache.close?.())]);}
 }

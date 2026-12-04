@@ -14,6 +14,7 @@
 | upstream/fish-emotion.js | core/parameters.js L158–159/L177/L188–215 | 提取 S1 词汇、中文情绪词典、namedEmotion；emotionTag 缩减为 Fish 分支，支持带前缀模型 ID；不是自造中文情绪标签 |
 | core/request.js | core/parameters.js L145–147、core/providers.js buildRequest L38–55；中转规范化参考上游 relayUrl / FISH_PATHS 与 fishBase | 独立重构请求构造，复用真实字段结构；保留 Fish 兼容/原生形状，移除参考音频/全局默认声线/多厂商路由与隐藏代理；显式「中转地址」按协议拼接官方路径，不移植探测、自动识别或酒馆 /proxy/ 转发 |
 | core/engine.js | 上游 DialoguePlayer 的队列/预取理念，非整类复制 | 新实现统一角色门禁、端点完整指纹、去重、代际/取消、未知结果保护；预取结果同时记成功和失败，失败绝不变回一次 make |
+| core/prepare.js | 上游 index.js processReceivedStoryReply / settledReply 与 player.prepare 的时机，非整文件复制 | 等回复正文稳定后再后台生成并缓存，不自动播放；MESSAGE_UPDATED 在正文未改时不中止；不移植小手机/绘图 |
 | core/typography.js | core/protocol.js 的 renderDialogue / markDialogue / waveMarks，style.css「Chat waves」 | 按 parseLines（DEFAULT / LEGACY / FREE / Talk-Emo）重写显示 HTML；类名与 data 属性改为 ivl- 前缀，避免与 ST-iPhonie 同时加载冲突；视觉仍对齐原五条声波。不移植小手机面板 CSS |
 | core/layers.js | core/layers.js | 提取分组列表 tidyGroups / layerTree / arrangeRows，去掉画风/卡片分区特有字段以外的逻辑 |
 | core/roles.js、core/roles-panel.js、core/names.js | ui/roles.js、core/routes.js 的别名整理、core/auto-voice.js 的收藏夹形状、ui/swipe-list.js 的左滑操作 | 把原项目角色 App 的列表/搜索/筛选/分组/合并/收藏夹/编辑页搬到扩展抽屉外的近全屏面板；去掉小手机外壳、外貌/资料、多引擎页签、自动挑音色和音色列表探测。settings.js 在规范化时为旧角色补上稳定 id |
