@@ -1,4 +1,4 @@
-# iPhonia Voice Lite 0.1.7
+# iPhonia Voice Lite 0.1.8
 
 这是 [ST-iPhonie](https://github.com/hey8v0/ST-iPhonie) 的公开 fork，在保留完整上游历史的 `main` 分支之外，默认分支 `voice-lite` 只保留普通聊天正文的分角色配音，不含模拟手机等功能。从上游真实语音源码中提取并重构，无需 Python manager、Node 后端、Extras 插件、MCP 或酒馆助手。
 
@@ -7,12 +7,12 @@
 ## 1. 已完成 / 刻意没做
 
 - 保留 `<tts>角色|情绪|文字</tts>`；兼容旧属性式 tts，并支持 `<Talk-Emo>角色|语言|"[happy] 文字"</Talk-Emo>` 迁移。
-- 每条助手消息下方有“配音 · N 句”折叠栏：单句、整条播放、只生成并缓存、停止。
+- 正文里每句台词旁边有原项目同款的五条声波按钮，点击该句即可生成并播放；消息正文下方另有不折行的“整条播放 / 只生成并缓存 / 停止”。设置里同样保留整条播放和停止。
 - 角色独立音色 ID、别名、明确黑名单；中文情绪映射复用上游，普通 Fish 方括号 / S1 圆括号。情绪的听感仍取决于模型，不保证任意描述都生效。
 - 主回复提示注入可选，默认关。新回复提前生成、播放时预取下一句都默认关；**提前生成从不自动播放，但确实可能花费 TTS 额度**。
 - IndexedDB 音频缓存（本扩展独立数据库，默认约 100 MiB，最旧优先淘汰）；缓存错误/有界等待超时不阻止播放。PCM 引用缓存沿用上游 24 条 / 32 MiB 限制。
 - 请求去重、网络/下载超时、取消、大小限制、代际检查和结果未知保护；没有付费请求自动重试或自动换接口。
-- 触屏按钮、窄屏设置；对照 TauriTavern 真实 ChatSurface v1 ABI 实现托管生命周期；传统 ST 保留受限 DOM observer。
+- 触屏按钮、窄屏设置；对照 TauriTavern 真实 ChatSurface v1 ABI 实现托管生命周期（内容处理器重写显示 HTML，participant 绑定点击）；传统 ST 保留受限 DOM observer。
 
 **延期/不包含：** 回复后另发一次 LLM 请求“补配音”、Fish 订阅/OAuth、参考音频克隆、默认音色回退、其他 TTS 引擎的专用功能、电话 DSP、嘴型、后台续播/锁屏播放、暂停续读、模拟手机/社交/绘画/音乐。UI 明示补配音尚未实现，绝不悄悄额外调用模型。
 
@@ -58,7 +58,7 @@ https://github.com/rkongzy/iphonia-voice-lite
 3. “新增角色”，填写**标签中的实际角色名**和 Fish 音色 ID；不同写法填“别名”，逗号/顿号分隔。也可“从当前聊天收集角色”，它只建草稿，不选音色、不请求语音。**点击保存设置才生效**。
 4. 要禁止某角色：该角色勾选 **“禁止此角色生成与播放语音” → 保存设置**。保存会停止当前请求/播放，未来任何入口都先拦截；已经送达 Fish 的请求不保证撤销计费。
 5. 新模型回复需要带协议标签。可选择开启“向主回复注入 `<tts>` 台词规则”；默认不动提示。也可沿用角色卡已有协议。没有标记的旧消息不会乱读；本版没有自动后补标记功能。
-6. 点消息下的“配音 · N 句”，再点单句或整条播放。安卓首次声音需用户点击解锁；被系统暂停后回到前台再点。没有实测后台/锁屏能力。
+6. 点台词旁边的声波即可生成并播放该句，或用正文下的“整条播放”。安卓首次声音需用户点击解锁；被系统暂停后回到前台再点。没有实测后台/锁屏能力。
 
 示例（保留正常可见对白，标签为朗读原文）：
 
@@ -70,7 +70,9 @@ https://github.com/rkongzy/iphonia-voice-lite
 
 设置阿青的音色，给小白勾禁止。则整条播放也只会为阿青请求。旁白没有特殊默认音色：未配置的“旁白”不会生成；如果你主动给旁白绑定音色，它与其他角色一样受黑名单控制。
 
-**正文呈现限制：** 本版附加消息控制栏，不重写原来的气泡 HTML。标签在正文中是否隐藏由宿主现有格式化决定，可能需要沿用你原有的显示规则；这不影响按原始消息提取台词。
+**正文呈现：** 显示用 HTML 会把 `<tts>` / `<i-tts>` / `<Talk-Emo>` 换成可见译文和声波，并隐藏原始标签；存盘的 `mes` 原文不会改写。TauriTavern 通过 ChatSurface 的 `registerContentProcessor`（`prepare` + `renderBase()`）重写显示 HTML，`prepareContent` 也可同步改写尚未挂上的 `.mes_text`，`didCommitContent` 绑定点击。若宿主提供 `messageFormatter.addHook`，会像原项目一样在 BEFORE_REGEX 打标记、AFTER_MARKDOWN 再画声波，避免正则和 Markdown 拆坏按钮。没有托管 API 的传统 SillyTavern 仍走消息扫描，必要时用 `messageFormatting` 回退。
+
+若角色卡正则或其它格式化钩子在本扩展之前就把配音标签从显示 HTML 里剥掉，声波可能对不上位置；这时仍可从存盘原文用“整条播放”。代码块里的示例标签不会变成声波。
 
 ## 4. 黑名单与费用边界
 
@@ -106,7 +108,7 @@ Key 不进普通扩展设置、导出文件、缓存指纹或日志；不会从�
 
 这不是把另一个新插件冒充提取：协议解析、字节识别、WebAudio 播放、IndexedDB 缓存、连接丢失判断、SHA-256、安卓兼容补丁、Fish 情绪映射来自上述真实源码；原 providers/DialoguePlayer 的大体积耦合由新的独立门禁/请求/队列替换。修复了“预取失败吞掉后轮到该句又生成”的路径，不保留上游整套手机框架。
 
-适配依据：[TT ChatSurface API](https://github.com/Darkatse/TauriTavern/blob/85dc99089e3fcc9d3a0aafc085564bd642895261/docs/API/ChatSurface.md)。声明 `hooks.chatSurface` 命名导出；托管模式只在 participant 的 `didCommitContent` 生命周期挂载，响应 signal/disposer，**不创建聊天 DOM observer**；非托管/标准 ST 才使用 observer。启停/删除沿用真实 manifest hooks。最低 ST 版本声明沿用上游 1.13.2，不代表本包实测过该版本。
+适配依据：[TT ChatSurface API](https://github.com/Darkatse/TauriTavern/blob/85dc99089e3fcc9d3a0aafc085564bd642895261/docs/API/ChatSurface.md)。声明 `hooks.chatSurface` 命名导出；托管模式注册 `registerContentProcessor` 与 participant，在 `prepare` / `prepareContent` 重写显示 HTML，在 `didCommitContent` 绑定点击并挂上整条播放栏，响应 signal/disposer，**不创建聊天 DOM observer**；非托管/标准 ST 才使用 observer。启停/删除沿用真实 manifest hooks。最低 ST 版本声明沿用上游 1.13.2，不代表本包实测过该版本。
 
 **未验证：** 真实安卓 TT 加载、触屏布局/声音、真实 CORS/CSP、Fish 模型授权/音质/扣费、不同 ST/旧 TT 版本和长时间后台行为。测试报告不能替代这些验收。
 

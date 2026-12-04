@@ -34,7 +34,7 @@ export class VoiceEngine{
    finally{if(this.inflight.get(key)===entry)this.inflight.delete(key);}
   });entry.promise=job;this.inflight.set(key,entry);return job;
  }
- async run(lines,{play=true,valid=()=>true,prefetch=false}={}){
+ async run(lines,{play=true,valid=()=>true,prefetch=false,onLine=()=>{}}={}){
   const t=this.ticket(valid);let ahead=null,count=0,skipped=0;
   try{
   if(play){await this.sink.unlock();this.check(t);}
@@ -43,9 +43,12 @@ export class VoiceEngine{
    // Capture both success and failure. A failed prefetch is surfaced, NEVER remade here.
    const prepared=ahead?.index===i?await ahead.result:null;ahead=null;
    if(prepared?.error)throw prepared.error;
+   onLine(i,'generating',lines[i]);
    const blob=prepared?prepared.blob:await this.make(lines[i],t);this.check(t);if(!blob)continue;
    if(play&&prefetch&&i+1<lines.length){const n=i+1;ahead={index:n,result:this.make(lines[n],t).then(blob=>({blob}),error=>({error}))};}
-   if(play){if(!policy(this.settings(),lines[i]).allowed){skipped++;continue;}await this.sink.play(blob,t.signal);this.check(t);}count++;
+   if(play){if(!policy(this.settings(),lines[i]).allowed){skipped++;continue;}onLine(i,'playing',lines[i]);await this.sink.play(blob,t.signal);this.check(t);onLine(i,'played',lines[i]);}
+   else {onLine(i,'ready',lines[i]);}
+   count++;
   }
   return {count,skipped};
   }catch(error){if(t.epoch===this.epoch)this.stop();throw error;}

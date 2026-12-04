@@ -14,7 +14,8 @@
 | upstream/fish-emotion.js | core/parameters.js L158–159/L177/L188–215 | 提取 S1 词汇、中文情绪词典、namedEmotion；emotionTag 缩减为 Fish 分支，支持带前缀模型 ID；不是自造中文情绪标签 |
 | core/request.js | core/parameters.js L145–147、core/providers.js buildRequest L38–55；中转规范化参考上游 relayUrl / FISH_PATHS 与 fishBase | 独立重构请求构造，复用真实字段结构；保留 Fish 兼容/原生形状，移除参考音频/全局默认声线/多厂商路由与隐藏代理；显式「中转地址」按协议拼接官方路径，不移植探测、自动识别或酒馆 /proxy/ 转发 |
 | core/engine.js | 上游 DialoguePlayer 的队列/预取理念，非整类复制 | 新实现统一角色门禁、端点完整指纹、去重、代际/取消、未知结果保护；预取结果同时记成功和失败，失败绝不变回一次 make |
-| index.js/style.css/core/settings.js/keys.js/transport.js/tests | 本地新增 | 小型设置、消息控制栏、宿主生命周期；Key 独立会话/本机槽位；有界网络/缓存等待；无远程发布/安装脚本 |
+| core/typography.js | core/protocol.js 的 renderDialogue / markDialogue / waveMarks，style.css「Chat waves」 | 按 parseLines（DEFAULT / LEGACY / FREE / Talk-Emo）重写显示 HTML；类名与 data 属性改为 ivl- 前缀，避免与 ST-iPhonie 同时加载冲突；视觉仍对齐原五条声波。不移植小手机面板 CSS |
+| index.js/style.css/core/settings.js/keys.js/transport.js/tests | 本地新增 | 小型设置、正文声波与整条播放栏、ChatSurface 内容处理器与 messageFormatter 钩子、宿主生命周期；Key 独立会话/本机槽位；有界网络/缓存等待；无远程发布/安装脚本 |
 
 明确没有携带/执行：`ui/phone.js`、`ui/phone.css`、`core/chats.js`、`core/moments.js`、`core/app-store.js`、`core/music.js`、`core/image-engines.js`、`core/paint-store.js`、相应 UI、vendor、tokenizers、原项目依赖安装脚本与 Git 历史。也没有拷贝独立 FISH-TTS-TT 或其他插件的代码。
 

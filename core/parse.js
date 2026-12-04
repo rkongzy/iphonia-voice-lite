@@ -12,7 +12,7 @@ export function parseLines(raw){
   if(spans.some(x=>m.index<x.end&&m.index+m[0].length>x.start))continue;
   let speech=m[3].trim().replace(/^(["“「])([\s\S]*)["”」]$/,'$2');
   const em=/^\[([^\]]{1,100})\]\s*/.exec(speech);
-  spans.push({role:m[1].trim(),language:m[2].trim(),emotion:em?.[1]||'',text:speech,translation:speech,start:m.index,end:m.index+m[0].length});
+  spans.push({role:m[1].trim(),language:m[2].trim(),emotion:em?.[1]||'',text:speech,translation:speech,start:m.index,end:m.index+m[0].length,kind:'talk-emo'});
  }
  return spans.sort((a,b)=>a.start-b.start).slice(0,500).filter(l=>l.role?.trim()&&l.text?.trim()).map(l=>({...l,text:l.text.trim()}));
 }
