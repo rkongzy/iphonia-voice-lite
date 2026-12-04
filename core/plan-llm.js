@@ -3,10 +3,57 @@
 import {askHost} from './voice-plan.js';
 import {checkedPlanUrl} from './request.js';
 import {normalizePlanModel} from './settings.js';
+import {MISSING_GENERATE_RAW} from './plan-settings.js';
 
 export const answerRoom=(asked,own)=>Math.max(Number(asked)||0,Number(own)||0)||undefined;
 
+// idle: silence allowed while streaming; timeout: non-stream wait; whole: hard cap. Same windows as upstream llm.js.
+export const PLAN_LIMITS=Object.freeze({idle:180000,whole:900000,timeout:600000});
+
+function durationText(ms){const n=Number(ms)||0;if(n>=60000)return Math.round(n/60000)+' 分钟';if(n>=1000)return Math.round(n/1000)+' 秒';return n+' 毫秒';}
+export function tooSlow(stream,all,limits=PLAN_LIMITS){
+ return Error(all?`文字模型：这次请求超过 ${durationText(limits.whole)} 了，停下了`
+  :stream?`文字模型：等太久了，接口 ${durationText(limits.idle)} 没有再发来任何内容`
+  :`文字模型：等太久了，等了 ${durationText(limits.timeout)} 接口还没写完`);
+}
+
 function redact(text,key){let s=String(text||'');if(key)s=s.split(String(key)).join('[redacted]');return s.slice(0,300);}
+
+export function timeoutSignal(ms){
+ const ac=new AbortController(),err=Object.assign(Error('请求超时'),{name:'TimeoutError'});
+ const timer=setTimeout(()=>ac.abort(err),ms);
+ const dispose=()=>clearTimeout(timer);
+ ac.signal.addEventListener('abort',dispose,{once:true});
+ return {signal:ac.signal,dispose};
+}
+
+export function joinSignals(signals){
+ const list=[...signals].filter(Boolean);
+ if(!list.length)return undefined;
+ if(list.length===1)return list[0];
+ if(typeof AbortSignal.any==='function')return AbortSignal.any(list);
+ const ac=new AbortController();
+ const forward=s=>{if(!ac.signal.aborted)ac.abort(s.reason||Object.assign(Error('已停止'),{name:'AbortError'}));};
+ for(const s of list){if(s.aborted){forward(s);break;}s.addEventListener('abort',()=>forward(s),{once:true});}
+ return ac.signal;
+}
+
+export function planControl({signal,stream=false,limits=PLAN_LIMITS}={}){
+ const used={idle:limits.idle??PLAN_LIMITS.idle,whole:limits.whole??PLAN_LIMITS.whole,timeout:limits.timeout??PLAN_LIMITS.timeout};
+ const idle=new AbortController();
+ let timer=0;
+ const wait=stream?used.idle:used.timeout;
+ const alive=()=>{clearTimeout(timer);timer=setTimeout(()=>idle.abort(Object.assign(Error('请求超时'),{name:'TimeoutError'})),wait);};
+ const whole=timeoutSignal(used.whole);
+ const combined=joinSignals([idle.signal,whole.signal,signal]);
+ alive();
+ const late=()=>{
+  if(signal?.aborted)return Object.assign(Error('已停止'),{name:'AbortError'});
+  return tooSlow(stream,!!whole.signal.aborted,used);
+ };
+ const dispose=()=>{clearTimeout(timer);whole.dispose();};
+ return {signal:combined,alive,late,dispose,limits:used};
+}
 
 export function asMessages(prompt){
  if(Array.isArray(prompt))return prompt.filter(m=>m&&typeof m.content==='string').map(m=>({role:['system','user','assistant'].includes(m.role)?m.role:'user',content:m.content}));
@@ -78,20 +125,30 @@ export function failure(status,body,key=''){
 
 function thoughtOnly(finish){return Error(finish==='length'?'文字模型：模型把能写的长度都用在思考上了，没写出回复。可以把「最长回复」调大。':'文字模型：模型只写了思考，没写回复。');}
 
-const CONNECT_FAIL='文字模型：连不上这个接口。可能是地址写错了，或者这个接口不允许网页直接访问（CORS）。Android TauriTavern 没有酒馆 /proxy/ 转发，请使用允许 CORS 的 HTTPS 接口。';
+export const CONNECT_FAIL='文字模型：连不上这个接口。可能是地址写错了，或者这个接口不允许网页直接访问（CORS）。Android TauriTavern 没有酒馆 /proxy/ 转发，请使用允许 CORS 的 HTTPS 接口。';
 
-export async function customRequest({text,key,prompt,responseLength,fetch:send=globalThis.fetch,signal}={}){
+function isAbort(error){return error?.name==='AbortError'||error?.name==='TimeoutError';}
+
+export async function customRequest({text,key,prompt,responseLength,fetch:send=globalThis.fetch,signal,limits=PLAN_LIMITS}={}){
+ const used=text?.limits||limits;
  const base=checkedPlanUrl(text.url,text.allowLoopback===true);
  const body=chatBody(text,prompt,responseLength);
  const post=async stream=>{
+  const ctl=planControl({signal,stream,limits:used});
   let response;
   try{
-   response=await send(base+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',...(key?{Authorization:'Bearer '+key}:{})},body:JSON.stringify({...body,stream}),credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal});
+   response=await send(base+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',...(key?{Authorization:'Bearer '+key}:{})},body:JSON.stringify({...body,stream}),credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:ctl.signal});
   }catch(error){
-   if(error?.name==='AbortError'||error?.name==='TimeoutError')throw error;
+   ctl.dispose();
+   if(isAbort(error))throw ctl.late();
    throw Error(CONNECT_FAIL);
   }
-  return response;
+  const read=async work=>{
+   try{ctl.alive();return await work(ctl.alive);}
+   catch(error){if(isAbort(error))throw ctl.late();throw error;}
+   finally{ctl.dispose();}
+  };
+  return {response,read};
  };
  const fromJson=async raw=>{
   let json;try{json=JSON.parse(raw);}catch{throw Error('文字模型：接口返回的不是 JSON，地址可能填错了');}
@@ -103,22 +160,22 @@ export async function customRequest({text,key,prompt,responseLength,fetch:send=g
   return '';
  };
  const first=await post(true);
- if(!first.ok){
-  const raw=await first.text();
-  if(!(first.status===400||first.status===422)||!/stream/i.test(raw))throw failure(first.status,raw,key);
- }else if(/json/i.test(first.headers?.get?.('content-type')||'')){
-  const reply=await fromJson(await first.text());
+ if(!first.response.ok){
+  const raw=await first.read(()=>first.response.text());
+  if(!(first.response.status===400||first.response.status===422)||!/stream/i.test(raw))throw failure(first.response.status,raw,key);
+ }else if(/json/i.test(first.response.headers?.get?.('content-type')||'')){
+  const reply=await fromJson(await first.read(()=>first.response.text()));
   if(reply)return reply;
  }else{
   const info={key};
-  const reply=await streamText(first,info);
+  const reply=await first.read(alive=>streamText(first.response,Object.assign(info,{alive,key})));
   if(reply.trim())return reply;
   if(info.thought)throw thoughtOnly(info.finish);
   if(info.raw){const plain=await fromJson(info.raw);if(plain)return plain;}
  }
  const second=await post(false);
- const raw=await second.text();
- if(!second.ok)throw failure(second.status,raw,key);
+ const raw=await second.read(()=>second.response.text());
+ if(!second.response.ok)throw failure(second.response.status,raw,key);
  const reply=await fromJson(raw);
  if(!reply)throw Error('文字模型：接口没有返回内容（流式请求和普通请求都试过了）');
  return reply;
@@ -135,7 +192,8 @@ export function listConnectionProfiles(context){
  return {available:true,profiles};
 }
 
-export async function profileRequest({context,text,prompt,responseLength,signal}={}){
+export async function profileRequest({context,text,prompt,responseLength,signal,limits=PLAN_LIMITS}={}){
+ const used=text?.limits||limits;
  const svc=context?.ConnectionManagerRequestService;
  if(typeof svc?.sendRequest!=='function')throw Error('当前酒馆版本不支持连接配置（Connection Manager）。请改用「酒馆当前模型」或「自定义接口」。');
  const id=String(text?.profile||'').trim();
@@ -152,20 +210,31 @@ export async function profileRequest({context,text,prompt,responseLength,signal}
   if(apiMap?.selected==='textgenerationwebui'&&typeof svc.constructPrompt==='function')promptArg=svc.constructPrompt(messages,id);
  }catch{/* fall back to message array */}
  const ask=async stream=>{
-  const res=await svc.sendRequest(id,promptArg,maxTokens,{stream,signal,extractData:true,includePreset:false,includeInstruct:true},override);
-  if(typeof res==='function'){
-   let content='';
-   for await(const chunk of res()){
-    if(signal?.aborted)throw Object.assign(Error('已停止'),{name:'AbortError'});
-    if(typeof chunk?.text==='string')content=chunk.text;
+  const ctl=planControl({signal,stream,limits:used});
+  try{
+   const res=await svc.sendRequest(id,promptArg,maxTokens,{stream,signal:ctl.signal,extractData:true,includePreset:false,includeInstruct:true},override);
+   if(typeof res==='function'){
+    let content='';
+    for await(const chunk of res()){
+     if(ctl.signal?.aborted)throw ctl.late();
+     ctl.alive();
+     if(typeof chunk?.text==='string')content=chunk.text;
+    }
+    return content;
    }
-   return content;
-  }
-  return typeof res==='string'?res:typeof res?.content==='string'?res.content:'';
+   return typeof res==='string'?res:typeof res?.content==='string'?res.content:'';
+  }catch(error){
+   if(isAbort(error))throw ctl.late();
+   throw error;
+  }finally{ctl.dispose();}
  };
  try{
-  const first=await ask(true);
-  if(String(first).trim())return first;
+  try{
+   const first=await ask(true);
+   if(String(first).trim())return first;
+  }catch(error){
+   if(error?.name==='AbortError'||/^文字模型/.test(error?.message||'')||!/stream/i.test(error?.message||''))throw error;
+  }
   const second=await ask(false);
   if(String(second).trim())return second;
   throw Error('文字模型（酒馆连接配置）：模型没有返回内容');
@@ -179,17 +248,25 @@ export function createPlanGenerate(options={}){
  return async function generate(messages,opts={}){
   const settings=typeof options.settings==='function'?options.settings():options.settings||{};
   const plan=normalizePlanModel(settings.planModel);
+  const limits=opts.limits||options.limits||PLAN_LIMITS;
   if(plan.source==='custom'){
    const url=checkedPlanUrl(plan.url,settings.allowLoopback===true);
    const key=typeof options.key==='function'?options.key():options.key||'';
-   return customRequest({text:{...plan,url,allowLoopback:settings.allowLoopback===true},key,prompt:messages,responseLength:opts.responseLength,fetch:options.fetch||globalThis.fetch,signal:opts.signal});
+   return customRequest({text:{...plan,url,allowLoopback:settings.allowLoopback===true},key,prompt:messages,responseLength:opts.responseLength,fetch:options.fetch||globalThis.fetch,signal:opts.signal,limits});
   }
   if(plan.source==='profile'){
    const context=typeof options.context==='function'?options.context():options.context;
-   return profileRequest({context,text:plan,prompt:messages,responseLength:opts.responseLength,signal:opts.signal});
+   return profileRequest({context,text:plan,prompt:messages,responseLength:opts.responseLength,signal:opts.signal,limits});
   }
   const ctx=typeof options.context==='function'?options.context():options.context;
   const generateRaw=typeof options.generateRaw==='function'?options.generateRaw():ctx?.generateRaw?.bind(ctx);
-  return askHost(generateRaw,messages,opts);
+  if(typeof generateRaw!=='function')throw Error(MISSING_GENERATE_RAW);
+  const ctl=planControl({signal:opts.signal,stream:false,limits});
+  try{
+   return await askHost(generateRaw,messages,{...opts,signal:ctl.signal});
+  }catch(error){
+   if(isAbort(error))throw ctl.late();
+   throw error;
+  }finally{ctl.dispose();}
  };
 }

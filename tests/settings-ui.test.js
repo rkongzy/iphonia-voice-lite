@@ -7,12 +7,12 @@ import path from 'node:path';
 const root=fileURLToPath(new URL('..',import.meta.url));
 const read=async name=>readFile(path.join(root,name),'utf8');
 
-test('version is 0.1.15 in package, manifest, body label, and README', async()=>{
+test('version is 0.1.16 in package, manifest, body label, and README', async()=>{
  const [pkg,manifest,index,readme]=await Promise.all(['package.json','manifest.json','index.js','README.md'].map(read));
- assert.match(pkg,/"version": "0.1.15"/);
- assert.match(manifest,/"version": "0.1.15"/);
- assert.match(index,/class="ivl-version">版本 0\.1\.15</);
- assert.match(readme,/iPhonia Voice Lite 0\.1\.15/);
+ assert.match(pkg,/"version": "0.1.16"/);
+ assert.match(manifest,/"version": "0.1.16"/);
+ assert.match(index,/class="ivl-version">版本 0\.1\.16</);
+ assert.match(readme,/iPhonia Voice Lite 0\.1\.16/);
  assert.match(manifest,/"display_name": "iPhonia Voice Lite"/);
  assert.doesNotMatch(index,/iPhonia Voice Lite ·/);
 });
@@ -81,7 +81,7 @@ test('settings chrome follows ST-iPhonie entry and setting-row patterns', async(
 });
 
 test('short labels and checkbox hints remain', async()=>{
- const [index,panel,planLlm]=await Promise.all(['index.js','core/roles-panel.js','core/plan-llm.js'].map(read));
+ const [index,panel,planLlm,planSettings]=await Promise.all(['index.js','core/roles-panel.js','core/plan-llm.js','core/plan-settings.js'].map(read));
  assert.match(panel,/收集当前角色/);
  assert.match(panel,/禁止此角色生成与播放语音/);
  assert.match(panel,/搜索名字、别名、音色/);
@@ -100,12 +100,14 @@ test('short labels and checkbox hints remain', async()=>{
  assert.match(index,/data-act="plan-latest"/);
  assert.match(index,/给最新回复配音/);
  assert.match(index,/规划模型/);
- assert.match(index,/酒馆当前模型/);
- assert.match(index,/自定义接口/);
- assert.match(index,/酒馆连接配置/);
- assert.match(index,/data-plan="source"/);
+ assert.match(index,/planSettingsHtml/);
+ assert.match(planSettings,/规划模型/);
+ assert.match(planSettings,/酒馆当前模型/);
+ assert.match(planSettings,/自定义接口/);
+ assert.match(planSettings,/酒馆连接配置/);
+ assert.match(planSettings,/data-plan="source"/);
  assert.match(planLlm,/ConnectionManagerRequestService/);
- assert.match(index,/不要填写酒馆 \/proxy\//);
+ assert.match(planSettings,/不要填写酒馆 \/proxy\//);
  assert.doesNotMatch(index,/手动给楼层配音/);
  assert.doesNotMatch(index,/本版尚未实现/);
  assert.doesNotMatch(index,/用宿主当前的文字模型再单独请求一次/);

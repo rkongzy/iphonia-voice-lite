@@ -2,6 +2,8 @@
 // The story model writes the reply without a voice rule; afterwards the plugin asks the same host model
 // once more and puts each voiced line in place of its line in the stored message.
 import {parseDialogue,formatExample,DEFAULT_FORMAT,FREE_FORMAT} from '../upstream/protocol.js';
+import {raceAbort} from './transport.js';
+import {MISSING_GENERATE_RAW} from './plan-settings.js';
 
 const OPEN='“"「『‘\'',CLOSE='”"」』’\'';
 export const VOICE_ARROW='⇒';
@@ -130,8 +132,11 @@ export function toGenerateRawRequest(messages,{responseLength,trimNames=false}={
 }
 
 export async function askHost(generateRaw,messages,options={}){
- if(typeof generateRaw!=='function')throw Error('此宿主未提供后台生成接口（generateRaw），无法使用回复后单独配音');
- const text=await generateRaw(toGenerateRawRequest(messages,options));
+ if(typeof generateRaw!=='function')throw Error(MISSING_GENERATE_RAW);
+ const request=toGenerateRawRequest(messages,options);
+ if(options.signal){request.signal=options.signal;request.abortSignal=options.signal;if(options.signal.aborted)throw options.signal.reason||Object.assign(Error('已停止'),{name:'AbortError'});}
+ const work=Promise.resolve().then(()=>generateRaw(request));
+ const text=options.signal?await raceAbort(work,options.signal):await work;
  return String(text??'');
 }
 

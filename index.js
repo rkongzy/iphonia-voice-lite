@@ -2,11 +2,11 @@ import './upstream/compat.js';
 import {AudioCache} from './upstream/cache.js';
 import {BrowserAudio} from './upstream/browser-audio.js';
 import {escapeHTML as esc} from './upstream/protocol.js';
-import {NAMESPACE,normalize,policy,validateRoles,roleFor,defaultPlanModel} from './core/settings.js';
+import {NAMESPACE,normalize,policy,validateRoles,roleFor} from './core/settings.js';
 import {createRolesPanel,rolesEntryHtml} from './core/roles-panel.js';
 import {auditionGate,normalizeRole} from './core/roles.js';
 import {parseLines} from './core/parse.js';
-import {buildRequest,checkedEndpoint,checkedRelay,checkedPlanUrl,fingerprint} from './core/request.js';
+import {buildRequest,checkedEndpoint,checkedRelay,fingerprint} from './core/request.js';
 import {sha256Hex} from './upstream/hash.js';
 import {ensureWavesHtml,installFormatterHooks,resolveWaveClick,renderFromLines,isInner} from './core/typography.js';
 import {decorateState,playedKey,createWaveMotion} from './core/waves.js';
@@ -15,6 +15,7 @@ import {createPrepareHost} from './core/prepare.js';
 import {createPlanHost} from './core/plan-host.js';
 import {beforeMessages,planRules} from './core/voice-plan.js';
 import {createPlanGenerate,listConnectionProfiles} from './core/plan-llm.js';
+import {applyPlanKeyDraft,planSettingsHtml,validatePlanSettings} from './core/plan-settings.js';
 import {KeySession} from './core/keys.js';
 import {DISPLAY_NAME,TOAST_RELOAD,TOAST_UP_TO_DATE,announceReload,applyUpdateResult,requestExtensionUpdate,resolveUpdateTarget,updateRequestHeaders} from './core/update.js';
 
@@ -89,36 +90,11 @@ function renderSettings(){
  const prevStatus=root.querySelector('.ivl-status')?.textContent||'等待播放';
  const switchRow=(attrs,title,hint='')=>`<label class="ivl-setting-row"><span class="ivl-row-text"><span class="ivl-row-title">${title}</span>${hint?`<span class="ivl-hint">${hint}</span>`:''}</span><span class="ivl-switch"><input type="checkbox" ${attrs}><span class="ivl-switch-track" aria-hidden="true"></span></span></label>`;
  const field=(label,control)=>`<div class="ivl-field"><span>${label}</span>${control}</div>`;
- const planBlock=(()=>{
-  if(s.voiceMode!=='separate')return '';
-  const plan=s.planModel||defaultPlanModel(),listed=listConnectionProfiles(context());
-  const sources=[['tavern','酒馆当前模型'],['custom','自定义接口']];
-  if(listed.available||plan.source==='profile')sources.push(['profile',listed.available?'酒馆连接配置':'酒馆连接配置（当前不可用）']);
-  const hints={tavern:'使用宿主当前连接的文字模型（generateRaw），不切换写正文的模型。保存此项时需要宿主提供 generateRaw。',custom:'浏览器直连 OpenAI 兼容 Chat Completions 接口。应用为 HTTPS 时接口也必须是 HTTPS，且必须允许 CORS。请不要填写酒馆 /proxy/。密钥单独存放，不会写入设置。正文仍用酒馆主模型。',profile:listed.available?'用酒馆已保存的连接配置在后台规划，不切换写正文的模型。若配置已被删除，请重新选择。':'当前宿主没有连接配置接口，请改用「酒馆当前模型」或「自定义接口」。'};
-  let extra='';
-  if(plan.source==='custom'){
-   extra+=field('规划接口地址',`<input type="url" data-plan="url" value="${esc(plan.url)}" placeholder="例如 https://api.openai.com/v1" spellcheck="false">`);
-   extra+=field('规划模型名',`<input data-plan="model" value="${esc(plan.model)}" spellcheck="false">`);
-   extra+=field('温度（0–2）',`<input type="number" min="0" max="2" step="0.05" data-plan="temperature" value="${plan.temperature}">`);
-   extra+=field('最长回复',`<input type="number" min="64" max="128000" step="1" data-plan="maxTokens" value="${plan.maxTokens}">`);
-   extra+=field(`规划 API Key（${app.planKeys?.get()?'已设置，不回显':'未设置'}）`,`<input type="password" data-plan-key autocomplete="new-password" placeholder="留空保留当前密钥">`);
-   extra+=switchRow(`data-plan-persist ${app.planKeys?.saved?'checked':''}`,'保存规划密钥到本机','明文保存在本机独立槽位，不会写入设置。');
-   extra+=`<div class="ivl-actions"><button type="button" class="menu_button" data-act="clear-plan-key">清除规划密钥</button></div>`;
-  }else if(plan.source==='profile'){
-   if(!listed.available)extra+=`<p class="ivl-hint">${hints.profile}</p>`;
-   else{
-    const known=listed.profiles.some(p=>p.id===plan.profile);
-    extra+=field('连接配置',`<select data-plan="profile">${plan.profile&&!known?`<option value="${esc(plan.profile)}" selected>已失效，请重新选择</option>`:''}${listed.profiles.map(p=>`<option value="${esc(p.id)}" ${plan.profile===p.id?'selected':''}>${esc(p.name||p.id)}</option>`).join('')||'<option value="">（没有可用配置）</option>'}</select>`);
-    extra+=field('温度（0–2）',`<input type="number" min="0" max="2" step="0.05" data-plan="temperature" value="${plan.temperature}">`);
-    extra+=field('最长回复',`<input type="number" min="64" max="128000" step="1" data-plan="maxTokens" value="${plan.maxTokens}">`);
-   }
-  }
-  return `${field('规划模型',`<select data-plan="source">${sources.map(([k,l])=>`<option value="${k}" ${plan.source===k?'selected':''}>${l}</option>`).join('')}</select>`)}<p class="ivl-hint">${hints[plan.source]||hints.tavern}</p>${extra}`;
- })();
+ const planBlock=planSettingsHtml({voiceMode:s.voiceMode,plan:s.planModel,listed:listConnectionProfiles(context()),planKeySet:!!app.planKeys?.get(),planKeySaved:!!app.planKeys?.saved,esc,field,switchRow});
  root.innerHTML=`<div class="ivl-body">
  <div class="ivl-entry-controls"><button type="button" class="menu_button" data-act="play-latest">整条播放</button><button type="button" class="menu_button" data-act="stop">停止</button></div>
  <output class="ivl-status" role="status" aria-live="polite">${esc(prevStatus)}</output>
- <p class="ivl-version">版本 0.1.15</p>
+ <p class="ivl-version">版本 0.1.16</p>
  <div class="ivl-update"><button type="button" class="menu_button" data-act="update">检查更新</button></div>
  <p class="ivl-callout">私人提取测试版。仅支持 Fish API，不支持订阅积分、OAuth 或 MCP。只有填写了中转地址时才会走中转，不会在背后改用其他地址。新生成会消耗语音额度。</p>
  <div class="ivl-group">${switchRow(`data-field="enabled" ${s.enabled?'checked':''}`,'启用正文配音')}</div>
@@ -204,15 +180,10 @@ function collect(){const out={...(app.draft||app.settings)};for(const el of app.
  const plan={...(out.planModel||{})};for(const el of app.root.querySelectorAll('[data-plan]'))plan[el.dataset.plan]=el.type==='checkbox'?el.checked:el.type==='number'?Number(el.value):el.value;out.planModel=plan;
  out.roles=(app.draft||app.settings).roles;out.roleGroups=(app.draft||app.settings).roleGroups;out.voicePool=(app.draft||app.settings).voicePool;return normalize(out);}
 function saveSettings(){const next=collect();if(next.prompt&&typeof context()?.setExtensionPrompt!=='function')throw Error('此宿主未提供提示注入接口，请关闭主回复提示注入');validateRoles(next.roles);checkedEndpoint(next.endpoint,next.allowLoopback);checkedRelay(next.relay,next.allowLoopback);if(!Number.isFinite(next.speed)||next.speed<0.5||next.speed>2)throw Error('语速应为 0.5–2');
- if(next.voiceMode==='separate'){
-  const plan=next.planModel||defaultPlanModel();
-  if(plan.source==='tavern'&&typeof context()?.generateRaw!=='function')throw Error('此宿主未提供后台生成接口（generateRaw），无法使用酒馆当前模型规划。请改用「自定义接口」或「酒馆连接配置」。');
-  if(plan.source==='custom'){checkedPlanUrl(plan.url,next.allowLoopback);if(!String(plan.model||'').trim())throw Error('请填写规划模型名');}
-  if(plan.source==='profile'){const listed=listConnectionProfiles(context());if(!listed.available)throw Error('当前宿主不支持连接配置，请改用「酒馆当前模型」或「自定义接口」');if(!plan.profile)throw Error('请选择一个酒馆连接配置');if(!listed.profiles.some(p=>p.id===plan.profile))throw Error('找不到所选的酒馆连接配置，可能已在酒馆里删除，请重新选择');}
- }
+ if(next.voiceMode==='separate')validatePlanSettings(next.planModel,{allowLoopback:next.allowLoopback,generateRaw:context()?.generateRaw,listed:listConnectionProfiles(context())});
  app.plan?.cancel();app.prepare?.cancel();app.engine.stop({all:true});const typed=app.root.querySelector('[data-key]').value;app.keys.set(typed.trim()?typed:app.keys.get(),app.root.querySelector('[data-persist]').checked);
  const planTyped=app.root.querySelector('[data-plan-key]'),planPersist=app.root.querySelector('[data-plan-persist]');
- if(planTyped&&app.planKeys)app.planKeys.set(planTyped.value.trim()?planTyped.value:app.planKeys.get(),!!planPersist?.checked);
+ if(planTyped&&app.planKeys)applyPlanKeyDraft(app.planKeys,planTyped.value,!!planPersist?.checked);
  app.settings=next;app.draft=null;app.root.querySelector('[data-key]').value='';if(planTyped)planTyped.value='';
 const ctx=context();ctx.extensionSettings[NAMESPACE]=structuredClone(next);ctx.saveSettingsDebounced();inject();processor?.refresh?.();scanMounted();renderSettings();app.rolesPanel?.refresh?.();note('已保存。没有发送任何 TTS 测试请求。');}
 function inject(){const ctx=context();if(typeof ctx?.setExtensionPrompt!=='function')return;const s=app.settings;let prompt='';if(s.enabled&&s.prompt&&s.voiceMode!=='separate'){prompt=INLINE_PROMPT;const blocked=s.roles.filter(r=>r.blocked).map(r=>r.name);if(blocked.length)prompt+='这些角色不要写配音标签：'+blocked.join('、')+'。';}ctx.setExtensionPrompt('iphonia.voice-lite',prompt,1,0,false,0);}

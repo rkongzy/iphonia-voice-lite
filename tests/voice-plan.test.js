@@ -251,7 +251,7 @@ test('配音写入后提前生成与播放共用同一缓存，不二次 TTS',as
 });
 
 test('askHost 在没有 generateRaw 时不发请求',async()=>{
- await assert.rejects(()=>askHost(undefined,[]),/generateRaw/);
+ await assert.rejects(()=>askHost(undefined,[]),e=>/generateRaw/.test(e.message)&&/自定义接口/.test(e.message)&&/酒馆连接配置/.test(e.message));
  const seen=[];
  const text=await askHost(async req=>{seen.push(req);return '无';},voicePlanRequest({rules:'',message:story}));
  assert.equal(text,'无');

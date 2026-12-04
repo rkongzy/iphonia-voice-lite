@@ -9,7 +9,7 @@ export function createPlanHost(options={}){
  const format=options.format||PLAN_FORMAT;
  let seq=0,job=null;const done=new Set();const pending=new Map();
  const keyOf=snap=>String(snap.id)+'\0'+String(snap.raw);
- function cancel(){seq++;if(job){job.controller.aborted=true;job=null;}}
+ function cancel(){seq++;if(job){job.controller.abort();job=null;}}
  function reset(){cancel();done.clear();pending.clear();}
  function touched(id){
   if(!job)return 'idle';
@@ -58,8 +58,8 @@ export function createPlanHost(options={}){
   const key=keyOf(snap);
   if(!force&&done.has(key))return {started:false,reason:'done'};
   if(job?.key===key&&!force)return {started:false,reason:'running'};
-  if(job)job.controller.aborted=true;
-  const controller={aborted:false};
+  if(job)job.controller.abort();
+  const controller=new AbortController();
   job={id:snap.id,key,snap,controller};
   options.note?.('正在给这条回复配音……');
   try{
@@ -67,10 +67,10 @@ export function createPlanHost(options={}){
    if(cached&&cached.raw===snap.raw&&Date.now()<cached.until)answer=cached.answer;
    else{
     const messages=voicePlanRequest({rules:options.rules(),format,body,before:options.before?.(id)||[]});
-    answer=await options.generate(messages,{responseLength:planLength(snap.raw),valid:()=>alive()&&!controller.aborted&&snap.valid()});
-    if(String(answer??'').length<=512000)pending.set(id,{raw:snap.raw,answer,until:Date.now()+5*60000});
+    answer=await options.generate(messages,{responseLength:planLength(snap.raw),valid:()=>alive()&&!controller.signal.aborted&&snap.valid(),signal:controller.signal});
    }
-   if(!alive()||controller.aborted||!snap.valid())return {started:true,aborted:true};
+   if(!alive()||controller.signal.aborted||!snap.valid())return {started:true,aborted:true};
+   if(String(answer??'').length<=512000)pending.set(id,{raw:snap.raw,answer,until:Date.now()+5*60000});
    if(String(answer).trim()==='无'){done.add(key);options.note?.('这条回复没有需要配音的台词');return {started:true,voiced:0,reason:'none'};}
    const inserted=insertVoiced(snap.raw,answer,format);
    if(!inserted.count){
@@ -81,17 +81,17 @@ export function createPlanHost(options={}){
    if(!snap.valid())return {started:true,aborted:true};
    job.writtenText=inserted.text;
    await options.write({id:snap.id,from:snap.raw,text:inserted.text,snap});
-   if(!alive()||controller.aborted)return {started:true,aborted:true,voiced:inserted.count};
+   if(!alive()||controller.signal.aborted)return {started:true,aborted:true,voiced:inserted.count};
    done.add(key);done.add(String(snap.id)+'\0'+inserted.text);
    pending.delete(id);
    options.afterWrite?.(snap.id,inserted);
    options.note?.(`已给这条回复配上 ${inserted.count} 句台词`);
    return {started:true,voiced:inserted.count,written:true,text:inserted.text};
   }catch(error){
-   if(error?.name==='AbortError'||controller.aborted||!alive())return {started:true,aborted:true};
+   if(error?.name==='AbortError'||controller.signal.aborted||!alive())return {started:true,aborted:true};
    options.note?.(error.message||String(error));
    return {started:true,error};
-  }finally{if(job?.key===key)job=null;}
+  }finally{if(job?.controller===controller)job=null;}
  }
  return {consider,ensure:(id,opts)=>consider(id,opts),cancel,reset,touched,job:()=>job,done,pending};
 }
